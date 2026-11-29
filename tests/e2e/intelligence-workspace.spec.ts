@@ -47,6 +47,11 @@ test('analyze verified assumptions, explicitly save, and revisit the repayment s
   const composer = page.getByLabel('Bạn đang cân nhắc khoản vay nào?');
   await expect(composer).toHaveValue(question);
   expect(await (await context.request.get(api + '/api/intelligence/history')).json()).toEqual([]);
+  await composer.fill('Hello');
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText(/Chào bạn!/)).toBeVisible();
+  await expect(page.getByText('Điểm cần lưu ý', { exact: true })).toHaveCount(0);
+  await composer.fill(question);
   await page.evaluate(() => {
     const state = window as typeof window & { __finoraProgress?: boolean };
     state.__finoraProgress = false;

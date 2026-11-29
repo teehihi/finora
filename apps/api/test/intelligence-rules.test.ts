@@ -2,6 +2,7 @@ import { intelligenceBlocksSchema, intelligenceEventSchema } from '@finora/contr
 import {
   buildProfile,
   interpret,
+  isGreeting,
   priorScenario,
   redactExternalPrompt,
   scenarioInput,
@@ -17,6 +18,12 @@ import { financialTools } from '../src/modules/tools.js';
 
 const firstDue = '2027-01-01';
 describe('private deterministic intelligence', () => {
+  it('recognizes standalone greetings without consuming a question that follows', () => {
+    expect(isGreeting('Hello')).toBe(true);
+    expect(isGreeting('Xin chào bạn!')).toBe(true);
+    expect(isGreeting('Hi, can you compare loan terms?')).toBe(false);
+  });
+
   it('distinguishes a failed live provider from a deliberately local turn', () => {
     expect(intelligenceEventSchema.safeParse({ type: 'meta', provider: 'fallback' }).success).toBe(
       true,

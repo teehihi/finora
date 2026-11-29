@@ -27,6 +27,18 @@ const store = (prompt: string, context?: ReturnType<typeof captureContext>) => (
 });
 
 describe('conversation-local borrowing assumptions', () => {
+  it('hides legacy provider diagnostics while preserving user-facing notices', () => {
+    expect(
+      analysisBlocks([
+        {
+          kind: 'notice',
+          message: 'AI bên ngoài không hoàn tất yêu cầu này. Finora đã xử lý bằng chế độ cục bộ.',
+        },
+        { kind: 'notice', message: 'Phí chưa được công bố.' },
+      ]),
+    ).toEqual([{ kind: 'notice', message: 'Phí chưa được công bố.' }]);
+  });
+
   it('recognizes a correction that starts with the change verb', () => {
     expect(interpret('Đổi thu nhập thành 14 triệu mỗi tháng.').income).toBe(14_000_000);
   });

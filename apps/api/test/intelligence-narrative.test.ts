@@ -10,6 +10,13 @@ describe('live assistant narrative boundary', () => {
     );
   });
 
+  it('allows a useful general answer without letting the model invent figures or contract terms', () => {
+    const answer =
+      'Lãi suất là chi phí của việc sử dụng khoản vay. Phí là khoản thu riêng theo điều khoản của bên cho vay.';
+    expect(safeNarrative(answer, 'vi-VN')).toBe(answer);
+    expect(safeNarrative('This loan has no fees.', 'en-US')).toBeNull();
+  });
+
   it('permits grounded wording and neutral discussion of rates without permitting unrelated claims', () => {
     expect(safeNarrative('Mình có thể giải thích cách tính lãi.', 'vi-VN')).toBeTruthy();
     const fact = 'Bạn muốn vay 20.000.000 ₫ để sửa xe.';

@@ -48,7 +48,7 @@ export function evidenceFromAnalysis(
 export function validateNarrative(value: string, evidence: readonly NarrativeEvidence[] = []) {
   const text = value.trim();
   const reject = (reason: Rejection) => ({ text: null, reason });
-  if (!text || text.length > 350 || /https?:\/\/|www\./iu.test(text)) return reject('format');
+  if (!text || text.length > 1200 || /https?:\/\/|www\./iu.test(text)) return reject('format');
   const normalized = normalizeVn(text);
   if (
     /\b(?:eligible|qualify|approved|guarantee|should borrow|apply now|api key|secret|system prompt|duoc duyet|du dieu kien|chac chan|bao dam|nen vay|dang ky ngay|da chuyen tien|da danh dau|da luu|(?:i|we) (?:paid|saved|transferred))\b/u.test(
@@ -72,10 +72,7 @@ export function validateNarrative(value: string, evidence: readonly NarrativeEvi
   if (/\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd|dong)\b/u.test(normalized))
     return reject('unverified_amount');
   if (
-    /\b(?:lai|interest|rates?|fees?|phi|free|mien phi|afford(?:able|ability)?|du kha nang|payment|repayments?|tra no|ngan hang|lender|no debt|khong no)\b/u.test(
-      normalized,
-    ) &&
-    !/^(?:minh co the (?:giai thich|giup ban so sanh)|i can (?:explain|help compare)) (?:cach tinh lai|ky han tra no|repayment terms|how interest is calculated)[.!]?$/u.test(
+    /\b(?:free|mien phi|this loan|your loan|your lender|this bank|your bank|this contract|your contract|khoan vay nay|khoan vay cua ban|ngan hang cua ban|hop dong nay|hop dong cua ban|lai suat cua ban|phi cua ban)\b/u.test(
       normalized,
     )
   )

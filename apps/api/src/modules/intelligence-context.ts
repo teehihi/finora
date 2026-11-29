@@ -62,10 +62,17 @@ const envelope = analysisRecord.extend({ context: contextSchema.optional() });
 
 export type PreviousTurn = { blocks: unknown; prompt: string; simulationId: string | null };
 
+const internalFallbackNotices = new Set([
+  'AI bên ngoài không hoàn tất yêu cầu này. Finora đã xử lý bằng chế độ cục bộ.',
+  'External AI did not complete this request. Finora handled it locally.',
+]);
+
 export function analysisBlocks(value: unknown): IntelligenceBlock[] {
   const parsed = analysisRecord.safeParse(value);
-  if (parsed.success) return parsed.data.blocks;
-  return intelligenceBlocksSchema.parse(value);
+  const blocks = parsed.success ? parsed.data.blocks : intelligenceBlocksSchema.parse(value);
+  return blocks.filter(
+    (block) => block.kind !== 'notice' || !internalFallbackNotices.has(block.message),
+  );
 }
 
 export function persistedAnalysis(
