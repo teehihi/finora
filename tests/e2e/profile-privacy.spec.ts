@@ -33,13 +33,14 @@ test('profile privacy can delete one explicitly selected history without deletin
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Quyền riêng tư', exact: true }).click();
   await expect(page).toHaveURL(/\/profile\/privacy$/);
-  await page.getByRole('button', { name: 'Xóa lịch sử Finora AI' }).click();
+  await expect(page.getByText(/máy chủ cấu hình|thao tác trung tính/i)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xóa lịch sử Fin mặc định' }).click();
   await expect(page.getByText(/Chỉ xóa lịch sử đã chọn/)).toBeVisible();
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   expect(await count('intelligence')).toBe(1);
-  await page.getByRole('button', { name: 'Xóa lịch sử Finora AI' }).click();
+  await page.getByRole('button', { name: 'Xóa lịch sử Fin mặc định' }).click();
   await page.getByRole('button', { name: 'Xác nhận xóa lịch sử' }).click();
-  await expect(page.getByText('Đã xóa lịch sử Finora AI.')).toBeVisible();
+  await expect(page.getByText('Đã xóa lịch sử Fin mặc định.')).toBeVisible();
   expect(await count('intelligence')).toBe(0);
   expect(await count('assistant')).toBe(1);
   expect((await (await context.request.get(api + 'account')).json()).profile).toEqual(owned);

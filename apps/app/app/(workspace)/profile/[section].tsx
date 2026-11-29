@@ -409,9 +409,6 @@ function ProfileSection({ section }: { section: AccountSection }) {
       ) : null}
       {section === 'privacy' ? (
         <Panel title={vi ? 'Dữ liệu của bạn' : 'Your data'} icon={LockKeyhole}>
-          <Text muted small>
-            {t('privacyText')}
-          </Text>
           {(['fin', 'legacy'] as const).map((kind) => (
             <Button
               key={kind}

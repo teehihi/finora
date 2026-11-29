@@ -60,7 +60,8 @@ test('uses the server AI provider without provider or consent controls', async (
   await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
   await page.getByRole('button', { name: 'Dữ liệu của bạn' }).click();
   await expect(page.getByRole('switch')).toHaveCount(0);
-  await expect(page.getByText(/Fin chỉ gửi số liệu cần để giải thích khoản vay/)).toBeVisible();
+  await expect(page.getByText('Chưa có lịch sử trò chuyện.')).toBeVisible();
+  await expect(page.getByText(/dịch vụ AI bên ngoài/i)).toHaveCount(0);
   await page.getByRole('button', { name: 'Đóng' }).click();
 
   const prompt = 'So sánh khoản vay 50 triệu trong 12 và 24 tháng.';
@@ -75,4 +76,8 @@ test('uses the server AI provider without provider or consent controls', async (
   });
   await expect(page.getByText(prompt, { exact: true })).toBeVisible();
   await expect(page.getByText('Mô phỏng cục bộ', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu của bạn' }).click();
+  await expect(page.getByRole('button', { name: 'Xóa lịch sử phân tích' })).toBeVisible();
+  await expect(page.getByText('Chưa có lịch sử trò chuyện.')).toHaveCount(0);
 });

@@ -739,8 +739,8 @@ async function renderAnalysis(
     });
     notice(
       say(
-        'Tài liệu chỉ được rà soát cục bộ. Hãy mở bản xem xét để đối chiếu từng giá trị và trích dẫn; dữ liệu chưa xác nhận không dùng để tính lịch trả nợ.',
-        'The document was reviewed locally. Open its review to verify each value and citation; unconfirmed extracted terms are not used for a repayment schedule.',
+        'Mở bản rà soát để đối chiếu điều khoản với tài liệu gốc. Fin chỉ dùng thông tin bạn xác nhận để tính lịch trả nợ.',
+        'Open the review to check the terms against the original. Fin uses only the terms you confirm to calculate the repayment schedule.',
       ),
     );
   }

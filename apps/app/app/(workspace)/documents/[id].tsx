@@ -291,8 +291,8 @@ function Review({
       {documentReview.mode !== 'manual' && documentReview.reason ? (
         <Text small role="alert" style={{ color: c.warning }}>
           {vi
-            ? 'Một số trang chưa đọc được bằng OCR. Hãy kiểm tra toàn bộ bản gốc.'
-            : 'Some pages could not be read by OCR. Check the complete original.'}
+            ? 'Fin chưa đọc được một số trang. Hãy kiểm tra toàn bộ bản gốc.'
+            : 'Fin could not read some pages. Check the complete original.'}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>

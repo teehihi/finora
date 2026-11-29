@@ -133,8 +133,9 @@ test('partial correction audit and idempotent owner-only in-app reminders', asyn
   await expect(
     page
       .getByRole('dialog', { name: 'Tùy chọn lời nhắc' })
-      .getByText('Thông báo đẩy chưa được cấu hình trên thiết bị này.'),
+      .getByText('Xác minh email để nhận lời nhắc.'),
   ).toBeVisible();
+  await expect(page.getByText(/cấu hình máy chủ|Thông báo đẩy chưa được cấu hình/i)).toHaveCount(0);
   await page
     .getByRole('dialog', { name: 'Tùy chọn lời nhắc' })
     .getByRole('button', { name: /Đóng|Close/ })
