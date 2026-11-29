@@ -49,7 +49,6 @@ import {
   needsExternalTools,
   nextConversationFields,
   normalizeVn,
-  redactExternalPrompt,
   repaymentPreferenceGap,
   scenarioInput,
   snapshotOf,
@@ -77,6 +76,7 @@ import {
   type IntelligenceProviderTool,
 } from './intelligence-provider.js';
 import { AnthropicIntelligenceProvider } from './intelligence-anthropic.js';
+import { providerContext, type PaymentBudget } from './intelligence-grounding.js';
 import { evidenceFromAnalysis, validateNarrative } from './intelligence-narrative.js';
 import { assistantInstructions, localGeneralFallback } from './intelligence-response-policy.js';
 import { asksForSummary, recallAnswer, recallQuestion } from './intelligence-recall.js';
@@ -297,7 +297,7 @@ async function classify(
   route: 'recall' | 'summary' | 'document' | 'consultation' | 'general',
   requiredTool: ToolName | undefined,
   requestSignal: AbortSignal,
-  evaluate: () => Promise<{ blocks: IntelligenceBlock[] }>,
+  evaluate: () => Promise<{ blocks: IntelligenceBlock[]; paymentBudget?: PaymentBudget }>,
 ) {
   const choice = routing.requestedProvider;
   if (!routing.consent || choice === 'mock') return null;
@@ -321,13 +321,32 @@ async function classify(
   const selected = new Set<ToolName>();
   let toolResults = 0;
   let evaluated: Awaited<ReturnType<typeof evaluate>> | undefined;
-  // Stored history, profiles and documents stay on Finora.
-  const prompt =
-    route === 'recall' || route === 'summary' || route === 'document'
-      ? 'Finora will answer this request from private data on its own server.'
-      : redactExternalPrompt(input.prompt);
+  if (route === 'consultation') evaluated = await evaluate();
+  const prompt = providerContext(
+    route,
+    input.prompt,
+    evaluated?.blocks ?? [],
+    evaluated?.paymentBudget,
+  );
+  if (prompt === null) return null;
+  const facts = evidenceFromAnalysis(
+    evaluated?.blocks ?? [],
+    input.locale,
+    evaluated?.paymentBudget,
+  );
   const messages: IntelligenceProviderMessage[] = [
-    { role: 'user', content: 'Request type: ' + route + '\n' + prompt },
+    {
+      role: 'user',
+      content:
+        'Request type: ' +
+        route +
+        '\n' +
+        prompt +
+        (facts.length
+          ? '\nIf quoting a number, copy a complete fact below verbatim on its own line. Explain the implications without inventing figures. Null means unknown.\n' +
+            facts.map(({ text }) => text).join('\n')
+          : ''),
+    },
   ];
   const allowed = toolsForQuestion(input.prompt, route);
   const offeredTools = declarations.filter(({ name }) => allowed.some((tool) => tool === name));
@@ -347,7 +366,7 @@ async function classify(
         evaluated ??= await evaluate();
         const narrative = validateNarrative(
           response.text,
-          evidenceFromAnalysis(evaluated.blocks, input.locale),
+          evidenceFromAnalysis(evaluated.blocks, input.locale, evaluated.paymentBudget),
         );
         if (!narrative.text) {
           routing.fallbackReason = 'invalid_response';
@@ -828,11 +847,21 @@ async function renderAnalysis(
   }
   if (shouldAssess && profile.profile)
     out.push(toAffordability(profile.profile, profile.basis, intent.savings));
+  let paymentBudget: PaymentBudget | undefined;
   if (!invalid.length && profile.profile && intent.knownPayment !== undefined) {
     const p = profile.profile;
     const before = p.income - p.expenses - p.debt;
-    const adjusted = stressBudget(p, intent)?.cashFlow ?? before;
-    const after = num(adjusted - intent.knownPayment, input.locale);
+    const stress = stressBudget(p, intent);
+    paymentBudget = {
+      monthlyPayment: intent.knownPayment,
+      remainingCash: before - intent.knownPayment,
+      stressRemainingCash: stress ? stress.cashFlow - intent.knownPayment : null,
+      incomeReductionPercent: intent.incomeCut ?? null,
+    };
+    const after = num(
+      paymentBudget.stressRemainingCash ?? paymentBudget.remainingCash,
+      input.locale,
+    );
     const assumed = profileSchema.safeParse({
       ...p,
       debt: p.debt + intent.knownPayment,
@@ -1391,6 +1420,7 @@ async function renderAnalysis(
   if (env.NODE_ENV === 'development')
     logger.info({ resultKinds: bounded.map(({ kind }) => kind) }, 'intelligence tool trace');
   return {
+    paymentBudget,
     answer: localAnswer,
     blocks: intelligenceBlocksSchema.parse(bounded),
     // Do not overwrite the last usable context with an invalid, rejected edit.

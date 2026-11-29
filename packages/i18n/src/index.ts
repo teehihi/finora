@@ -576,10 +576,10 @@ const copy = {
     'What borrowing decision are you considering?',
   ],
   intelligenceDataHint: [
-    'Nhà cung cấp AI theo cấu hình máy chủ. Nếu dùng AI bên ngoài, câu hỏi hiện tại và xác nhận thao tác trung tính được gửi; hồ sơ, lịch sử và tài liệu vẫn ở Finora.',
-    'The AI provider follows server configuration. With an external provider, the current question and neutral tool acknowledgements are sent; your profile, history and documents stay in Finora.',
+    'Khi dùng dịch vụ AI bên ngoài, Fin chỉ gửi số liệu cần để giải thích khoản vay, như lãi suất và số tiền trả mỗi tháng. Fin không gửi tên, số CCCD, nguyên văn tin nhắn hay tài liệu bạn tải lên.',
+    'When using an external AI service, Fin shares only the figures needed to explain your loan, such as your interest rate and monthly payment. Fin does not share your name, ID number, original messages or uploaded documents.',
   ],
-  intelligencePrivacy: ['Dữ liệu và chế độ xử lý', 'Data and processing mode'],
+  intelligencePrivacy: ['Dữ liệu của bạn', 'Your data'],
   intelligenceWorking: [
     'Đang kiểm tra dữ liệu và tính toán…',
     'Checking data and running calculations…',
@@ -610,8 +610,8 @@ const copy = {
   intelligenceProfileUpdate: ['Cập nhật hồ sơ', 'Update profile'],
   intelligenceProfileReview: ['Kiểm tra thông tin hồ sơ', 'Review profile values'],
   intelligenceProfileUpdateHint: [
-    'Các giá trị này chỉ được lưu vào hồ sơ sau khi bạn xác nhận. Finora không gửi hồ sơ đến AI bên ngoài.',
-    'These values are saved to your profile only after you confirm. Finora does not send the profile to external AI.',
+    'Các giá trị này chỉ được lưu vào hồ sơ sau khi bạn xác nhận. Finora không gửi toàn bộ hồ sơ đến AI bên ngoài.',
+    'These values are saved to your profile only after you confirm. Finora does not send your full profile to external AI.',
   ],
   intelligenceProfileConfirm: ['Xác nhận cập nhật hồ sơ', 'Confirm profile update'],
   intelligenceProfileUpdated: ['Đã cập nhật hồ sơ', 'Profile updated'],

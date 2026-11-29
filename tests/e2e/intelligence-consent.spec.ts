@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createLegacyAccount } from './legacy-fixture';
 
+test.use({ viewport: { width: 393, height: 852 }, actionTimeout: 10_000 });
+
 test('uses the server AI provider without provider or consent controls', async ({
   page,
   context,
@@ -50,18 +52,20 @@ test('uses the server AI provider without provider or consent controls', async (
   });
 
   await page.goto('/assistant');
-  await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeDisabled();
   await expect(page.getByText(/Đã chọn AI bên ngoài/)).toHaveCount(0);
   await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByText(/AI bên ngoài nhận số liệu cần để phân tích/)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
-  await page.getByRole('button', { name: 'Dữ liệu và chế độ xử lý' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu của bạn' }).click();
   await expect(page.getByRole('switch')).toHaveCount(0);
-  await expect(page.getByText(/Nhà cung cấp AI theo cấu hình máy chủ/)).toBeVisible();
+  await expect(page.getByText(/Fin chỉ gửi số liệu cần để giải thích khoản vay/)).toBeVisible();
   await page.getByRole('button', { name: 'Đóng' }).click();
 
   const prompt = 'So sánh khoản vay 50 triệu trong 12 và 24 tháng.';
   await page.getByRole('textbox', { name: 'Bạn đang cân nhắc khoản vay nào?' }).fill(prompt);
+  await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeEnabled();
   const sent = page.waitForRequest('**/api/intelligence/stream');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   const request = await sent;

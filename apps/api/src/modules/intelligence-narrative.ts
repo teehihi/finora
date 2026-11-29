@@ -1,4 +1,5 @@
 import { normalizeVn } from './intelligence-rules.js';
+import type { PaymentBudget } from './intelligence-grounding.js';
 import type { IntelligenceBlock, IntelligenceRequest } from '@finora/contracts';
 
 export type NarrativeEvidence = {
@@ -19,10 +20,11 @@ type Rejection = 'format' | 'unverified_amount' | 'approval_or_action' | 'unveri
 export function evidenceFromAnalysis(
   blocks: IntelligenceBlock[],
   locale: IntelligenceRequest['locale'],
+  paymentBudget?: PaymentBudget,
 ): NarrativeEvidence[] {
   const vi = locale === 'vi-VN';
   const amount = (value: number) => new Intl.NumberFormat(locale).format(value);
-  return blocks.flatMap((block): NarrativeEvidence[] => {
+  const facts: NarrativeEvidence[] = blocks.flatMap((block): NarrativeEvidence[] => {
     if (block.kind === 'affordability')
       return [
         {
@@ -40,12 +42,50 @@ export function evidenceFromAnalysis(
             ? `Kỳ trả đầu theo giả định mô phỏng là ${amount(block.firstPayment)} ₫.`
             : `The assumed first payment is ${amount(block.firstPayment)} VND.`,
         },
+        ...[
+          [block.remainingCash, 'sau kỳ trả cao nhất', 'after the highest payment'],
+          [
+            block.stressRemainingCash,
+            'sau kỳ trả cao nhất khi thu nhập hoặc chi phí thay đổi',
+            'after the highest payment under the stated stress assumptions',
+          ],
+        ].flatMap(([cash, viBasis, enBasis]): NarrativeEvidence[] =>
+          typeof cash !== 'number'
+            ? []
+            : [
+                {
+                  provenance: 'EXPLICIT_SIMULATION',
+                  text: vi
+                    ? `Với kỳ hạn ${block.months} tháng, dòng tiền mô phỏng ${viBasis} là ${amount(cash)} ₫/tháng.`
+                    : `For the ${block.months}-month term, simulated cash flow ${enBasis} is ${amount(cash)} VND per month.`,
+                },
+              ],
+        ),
       ];
     return [];
   });
+  if (paymentBudget) {
+    facts.push({
+      provenance: 'EXPLICIT_SIMULATION',
+      text: vi
+        ? `Sau khoản trả giả định, dòng tiền còn ${amount(paymentBudget.remainingCash)} ₫/tháng.`
+        : `After the assumed payment, cash flow is ${amount(paymentBudget.remainingCash)} VND per month.`,
+    });
+    if (paymentBudget.stressRemainingCash !== null)
+      facts.push({
+        provenance: 'EXPLICIT_SIMULATION',
+        text: vi
+          ? `Trong kịch bản thay đổi, dòng tiền mô phỏng sau khoản trả là ${amount(paymentBudget.stressRemainingCash)} ₫/tháng.`
+          : `Under the stress assumptions, simulated cash flow after the payment is ${amount(paymentBudget.stressRemainingCash)} VND per month.`,
+      });
+  }
+  return facts;
 }
 
-export function validateNarrative(value: string, evidence: readonly NarrativeEvidence[] = []) {
+export function validateNarrative(
+  value: string,
+  evidence: readonly NarrativeEvidence[] = [],
+): { text: string | null; reason: Rejection | null } {
   const text = value.trim();
   const reject = (reason: Rejection) => ({ text: null, reason });
   if (!text || text.length > 1200 || /https?:\/\/|www\./iu.test(text)) return reject('format');
@@ -63,12 +103,23 @@ export function validateNarrative(value: string, evidence: readonly NarrativeEvi
         fact.provenance !== 'UNKNOWN' &&
         fact.provenance !== 'UNSUPPORTED' &&
         (fact.provenance !== 'EXPLICIT_SIMULATION' ||
-          /\b(?:gia dinh|mo phong|assum(?:ed|ption|ing)|hypothetical|simulation)\b/u.test(
+          /\b(?:gia dinh|mo phong|assum(?:ed|ptions?|ing)|hypothetical|simulat(?:ion|ed))\b/u.test(
             normalized,
           )),
     )
   )
     return { text, reason: null };
+  const lines = text
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (evidence.length && lines.length > 1) {
+    for (const line of lines) {
+      const checked = validateNarrative(line, evidence);
+      if (!checked.text) return reject(checked.reason ?? 'format');
+    }
+    return { text, reason: null };
+  }
   if (/\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd|dong)\b/u.test(normalized))
     return reject('unverified_amount');
   if (

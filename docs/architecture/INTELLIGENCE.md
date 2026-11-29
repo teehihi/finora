@@ -40,7 +40,7 @@ Finora does not approve loans, apply on the user's behalf, or initiate payments.
   multiplied by 12 only with clear disclosure; it is not APR including fees.
 - Optional OpenAI Responses and Anthropic Messages adapters are selected by the server's
   `AI_PROVIDER` setting and can propose strict allowlisted read-only operations, including
-  bounded parallel proposals. They receive only the redacted current question. No database
+  bounded parallel proposals. They receive fixed topic labels and selected financial figures for consultation, not raw prompts. No database
   profile, uploaded documents, previous turns,
   email, phone, private URL, tokens or user ID are sent. It receives a coarse tool
   completion acknowledgement, not private numerical output. A short qualitative
