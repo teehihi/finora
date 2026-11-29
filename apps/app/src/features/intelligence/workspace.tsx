@@ -1011,10 +1011,6 @@ function Desk({
         visible={privacy}
         onClose={() => openPrivacy(false)}
       >
-        <Text>{t('intelligenceDataHint')}</Text>
-        <Text small muted>
-          {t('intelligenceCaution')}
-        </Text>
         {historyRows.length ? (
           <Button
             label={t('intelligenceClear')}
@@ -1026,7 +1022,9 @@ function Desk({
               setConfirmClear(true);
             }}
           />
-        ) : null}
+        ) : (
+          <Text muted>{t('intelligenceHistoryEmpty')}</Text>
+        )}
       </BottomSheet>
       <Dialog
         title={t('intelligenceConfirmClear')}

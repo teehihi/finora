@@ -16,7 +16,6 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  CircleHelp,
   Calculator,
   FileSearch,
   ReceiptText,
@@ -31,7 +30,7 @@ import { Action, BottomSheet, Heading, SourceAttribution, Text, useDesign } from
 import { Data, useWorkspaceDockInset } from '../../components/layout';
 import { api, auth } from '../../services/client';
 import { requestId } from '../../services/request-id';
-import { FinancePrompt, FinAvatar, FinIntro, FinTypingIndicator, ModeMark } from './presentation';
+import { FinancePrompt, FinAvatar, FinIntro, FinTypingIndicator } from './presentation';
 
 type PendingTurn = {
   request: ChatRequest;
@@ -180,7 +179,6 @@ function AssistantWorkspace({ uid, simulationId }: { uid: string; simulationId?:
               <FinAvatar />
               <Heading size={19}>{t('assistantTitle')}</Heading>
             </View>
-            <ModeMark label={t('mock')} />
           </View>
         ) : null}
         {engaged ? (
@@ -220,7 +218,6 @@ function AssistantWorkspace({ uid, simulationId }: { uid: string; simulationId?:
               title={t('assistantTitle')}
               description={t('assistantHint')}
               wide={twoColumns}
-              mode={t('mock')}
             />
           ) : null}
           {!engaged ? (
@@ -468,12 +465,6 @@ function AssistantWorkspace({ uid, simulationId }: { uid: string; simulationId?:
             <ChevronDown size={16} color={c.muted} />
           </Action>
           {scope ? <ContextPlan item={scope} /> : null}
-          <View style={{ paddingTop: 14, borderTopWidth: 1, borderColor: c.border, gap: 7 }}>
-            <CircleHelp size={17} color={c.muted} />
-            <Text small muted>
-              {t('aiNote')}
-            </Text>
-          </View>
         </View>
       ) : null}
       <BottomSheet visible={picker} title={t('context')} onClose={() => setPicker(false)}>
@@ -515,9 +506,6 @@ function AssistantWorkspace({ uid, simulationId }: { uid: string; simulationId?:
             {t('assistantNoPlans')}
           </Text>
         ) : null}
-        <Text small muted>
-          {t('aiNote')}
-        </Text>
       </BottomSheet>
     </View>
   );

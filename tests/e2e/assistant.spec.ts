@@ -43,7 +43,7 @@ test('reference a saved simulation, show sourced figures, and restore history', 
   });
   await page.goto('/assistant?mode=legacy');
   await expect(page.getByRole('heading', { name: 'Cùng hiểu khoản vay' })).toBeVisible();
-  await expect(page.getByText('Mô phỏng AI · Cục bộ')).toBeVisible();
+  await expect(page.getByText(/Mô phỏng AI · Cục bộ|Trợ lý phát triển/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Bản mô phỏng tham chiếu' }).click();
   await page.getByRole('button', { name: snapshot.product.name, exact: true }).click();
   await expect(page).toHaveURL(new RegExp('simulationId=' + snapshot.id));
@@ -53,7 +53,7 @@ test('reference a saved simulation, show sourced figures, and restore history', 
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(page.getByText('Chưa nhận được phản hồi đầy đủ.')).toBeVisible();
   await page.getByRole('button', { name: 'Thử lại' }).click();
-  await expect(page.getByText('Kết quả từ bộ máy tính', { exact: false })).toBeVisible();
+  await expect(page.getByText('Finora đã tính', { exact: false })).toBeVisible();
   await expect(page.getByText('Tổng gồm phí', { exact: true })).toBeVisible();
   await expect(page.getByText('Chưa xác định', { exact: true })).toBeVisible();
   expect(requestIds).toHaveLength(2);

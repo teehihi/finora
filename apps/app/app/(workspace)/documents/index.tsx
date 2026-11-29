@@ -3,14 +3,7 @@ import { DocumentProcessing } from '../../../src/components/task-surface';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import {
-  Activity,
-  ClipboardCheck,
-  FileText,
-  FolderOpen,
-  ScanLine,
-  ShieldCheck,
-} from 'lucide-react-native';
+import { Activity, ClipboardCheck, FileText, FolderOpen, ScanLine } from 'lucide-react-native';
 import { View, useWindowDimensions } from 'react-native';
 import { useDesign, Text, Heading, Button } from '@finora/ui';
 import { date, documentStrings } from '@finora/i18n';
@@ -145,14 +138,6 @@ function PrivateIntake({ userId }: { userId: string }) {
             onPick={beginUpload}
             onError={setPickError}
           />
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 7 }}>
-            <ShieldCheck size={16} color={c.foreground} />
-            <Text small style={{ color: c.foreground, flex: 1 }}>
-              {vi
-                ? 'Tệp chỉ được xử lý trên máy chủ Finora, không gửi đến AI bên ngoài.'
-                : 'The Finora server processes the file. Nothing is sent to external AI.'}
-            </Text>
-          </View>
         </View>
 
         <View

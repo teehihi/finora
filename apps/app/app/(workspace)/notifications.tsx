@@ -13,7 +13,8 @@ import { api, auth } from '../../src/services/client';
 export default function Notifications() {
   const { locale, colors: c } = useDesign();
   const s = repaymentProactive[locale];
-  const userId = auth.useSession().data?.user.id;
+  const user = auth.useSession().data?.user;
+  const userId = user?.id;
   const qc = useQueryClient();
   const { width } = useWindowDimensions();
   const [showSettings, setShowSettings] = useState(false);
@@ -177,14 +178,11 @@ export default function Notifications() {
                 />
               </View>
             ))}
-            {!capabilities.data?.email ? (
+            {capabilities.data?.email === false ? (
               <Text small muted>
-                {s.emailUnavailable}
+                {user?.emailVerified ? s.emailUnavailable : s.emailVerify}
               </Text>
             ) : null}
-            <Text small muted>
-              {s.pushUnavailable}
-            </Text>
             <Field label={s.timeZone} value={timeZone} onChangeText={setTimeZone} maxLength={64} />
             <Field
               label={s.quietStart}
