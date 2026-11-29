@@ -45,12 +45,12 @@ _Ảnh chụp từ bản Expo Web ở chiều rộng 390 px, dùng dữ liệu k
 
 ## Luồng dùng thử
 
-1. **Tìm và đối chiếu.** Mở **Khám phá** để xem điều kiện công bố và nguồn gốc thông tin. Danh mục sản phẩm mẫu được tách riêng để thử mô phỏng.
-2. **Tính từng kỳ.** Chọn sản phẩm mẫu hoặc nhập điều khoản của bạn. Kiểm tra số tiền, lãi suất, kỳ hạn và ngày trả đầu tiên, rồi chọn **Tính lịch trả nợ**. Phí chưa biết không được coi là bằng 0.
-3. **Theo dõi khi đã có khoản vay.** Lưu bản mô phỏng vào **Khoản vay**. Bản lưu không tự tạo nghĩa vụ trả nợ. Khi cần, bạn có thể chủ động đưa khoản vay vào sổ theo dõi hoặc mở bản đồ dòng tiền 90 ngày.
-4. **Hỏi Fin hoặc rà soát giấy tờ.** Dùng Fin để giải thích bản tính và thử thay đổi giả định. Khi đọc tài liệu, kiểm tra và xác nhận điều khoản trước khi dùng chúng để mô phỏng lại.
+1. **Xem nguồn công bố.** Mở **Khám phá** để xem các sản phẩm từ Home Credit, Shinhan, VPBank và BIDV. Danh mục ghi nguồn và ngày đối chiếu, chưa tự cập nhật theo thời gian thực. Lãi suất quảng cáo không phải mức được báo cho từng người.
+2. **Tính với điều khoản bạn nhận được.** Nhập số tiền, lãi suất, kỳ hạn, cách tính lãi và phí theo báo giá của bên cho vay. Finora tính lịch trả từng kỳ. Phí chưa biết không được coi là bằng 0.
+3. **Kiểm tra khả năng trả.** Hỏi Fin khoản phải trả ảnh hưởng thế nào đến dòng tiền của bạn, kể cả khi thu nhập giảm hoặc chi phí tăng. Finora tính số tiền trên máy chủ; AI giải thích kết quả.
+4. **Rà soát giấy tờ và theo dõi.** Kiểm tra và xác nhận trường đọc từ tài liệu trước khi tính lại. Bản mô phỏng lưu trong **Khoản vay** không tự tạo nghĩa vụ trả nợ; bạn có thể đưa khoản vay đã xác nhận vào sổ theo dõi.
 
-Để thử một ca so sánh, mở **Fin** và nhập: “Vay 50 triệu tiêu dùng, lãi 12%/năm trả góp đều trong 12 và 24 tháng. Thu nhập giảm 20% thì sao?” Chọn một phương án để lưu nếu cần. Dùng [bộ dữ liệu kiểm thử tổng hợp](docs/evaluation/README.md) khi cần thử thêm tình huống.
+[Danh mục nguồn công bố](docs/architecture/LOAN_CATALOG.md) · [Dữ liệu tổng hợp cho kiểm thử](docs/evaluation/README.md)
 
 ## Chạy trên máy
 
@@ -113,7 +113,7 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 | `apps/api` | NestJS, Better Auth và PostgreSQL; xử lý phiên, phân quyền, lưu trữ tài liệu riêng và luồng trả lời của Fin.                                   |
 | `packages` | Hợp đồng Zod, bộ tính khoản vay, Prisma, API client, bản dịch và thư viện giao diện.                                                           |
 
-Bản local dùng bốn sản phẩm tổng hợp và trợ lý chạy ở chế độ cục bộ mặc định. Chế độ AI bên ngoài phải được cấu hình trên máy chủ và cần sự đồng ý cho từng câu hỏi. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
+Cấu hình mặc định chạy Fin cục bộ. Khi máy chủ bật AI bên ngoài, ô chat thông báo trước khi gửi; không có bước xác nhận lặp lại cho từng câu hỏi. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
 
@@ -121,7 +121,7 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 **Theo dõi trả nợ** phân biệt mô phỏng đã lưu, khoản dự định và khoản vay người dùng xác nhận. Sổ trả nợ hỗ trợ ghi nhận một phần, sửa có lịch sử, lập kế hoạch chuẩn bị theo dòng tiền và lời nhắc trong ứng dụng. Email chung chỉ gửi khi được cấu hình, email đã xác minh và người dùng bật tùy chọn. [Kiến trúc trả nợ](docs/architecture/REPAYMENT_TRACKING.md) · [Báo cáo Phase 5](docs/PHASE5_PROACTIVE_REPAYMENT_REPORT.md).
 
-**Phase 6:** [Kiểm toán độc lập và quyết định release](docs/PHASE6_INDEPENDENT_AUDIT.md) · [Audit và rủi ro còn lại](docs/PHASE6_AUDIT.md) · [Đánh giá AI](docs/evaluation/README.md) · [Triển khai một máy chủ qua HTTPS](docs/architecture/DEPLOYMENT.md) · [Demo ba phút bằng dữ liệu tổng hợp](docs/DEMO_PHASE6.md). Cấu hình triển khai là tài liệu tham chiếu; chỉ coi là sẵn sàng công khai sau khi kiểm tra vận hành, sao lưu/khôi phục và thiết bị thật. Trợ lý local vẫn là mặc định; AI bên ngoài cần cấu hình phía server và sự đồng ý theo từng câu hỏi.
+**Phase 6:** [Kiểm toán độc lập và quyết định release](docs/PHASE6_INDEPENDENT_AUDIT.md) · [Audit và rủi ro còn lại](docs/PHASE6_AUDIT.md) · [Đánh giá AI](docs/evaluation/README.md) · [Triển khai một máy chủ qua HTTPS](docs/architecture/DEPLOYMENT.md) · [Demo ba phút bằng dữ liệu tổng hợp](docs/DEMO_PHASE6.md). Cấu hình triển khai là tài liệu tham chiếu; chỉ coi là sẵn sàng công khai sau khi kiểm tra vận hành, sao lưu/khôi phục và thiết bị thật.
 
 - **Kỹ thuật:** [Kiến trúc](docs/architecture/ARCHITECTURE.md) · [Cơ sở dữ liệu](docs/architecture/DATABASE.md) · [Công thức](docs/architecture/CALCULATIONS.md) · [Kết quả kiểm tra](docs/VERIFICATION.md)
 - **Sản phẩm và thiết kế:** [Phạm vi MVP](docs/product/MVP_SCOPE.md) · [Thương hiệu](docs/design-system/BRAND_GUIDELINES.md) · [Bộ ảnh giao diện](docs/product-design/FINORA-UI-COHESION.md) · [Consumer Fintech 4.0](docs/design-system/FINORA_V4.md)
@@ -143,6 +143,6 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 ### Dữ liệu và công cụ AI
 
-- **Dữ liệu khoản vay:** [danh mục nguồn](docs/architecture/LOAN_CATALOG.md) ghi trang công bố của bên cho vay và các trường dùng để tham khảo, so sánh. Dữ liệu đó tách khỏi sản phẩm mẫu, tài khoản thử, hợp đồng tổng hợp và giả định mô phỏng. Không đưa giấy tờ hoặc dữ liệu cá nhân thật vào ZIP hay video.
+- **Dữ liệu khoản vay:** [danh mục nguồn](docs/architecture/LOAN_CATALOG.md) lưu thông tin bên cho vay công bố. Điều khoản áp dụng cho từng người đến từ thông tin họ nhập hoặc xác nhận. Dữ liệu tổng hợp chỉ phục vụ kiểm thử và minh họa; không đưa giấy tờ hay dữ liệu cá nhân thật vào ZIP hoặc video dự thi.
 - **Công cụ phát triển:** OpenAI Codex được dùng để hỗ trợ phát triển. Đội cần bổ sung các công cụ khác thực sự đã dùng trước khi nộp.
-- **AI trong sản phẩm:** bản chạy local dùng Fin ở chế độ cục bộ mặc định. Mã hiện tại có [tích hợp OpenAI tùy chọn](docs/architecture/OPENAI_PROVIDER.md), bật ở API và yêu cầu đồng ý cho từng câu hỏi. Đội điền nhà cung cấp và mã mô hình thực tế của bản demo sau khi kiểm tra bản triển khai. Lịch trả nợ do bộ tính tài chính tạo, không lấy số tiền từ nội dung mô hình sinh ra.
+- **AI trong sản phẩm:** máy chủ chọn chế độ cục bộ hoặc [nhà cung cấp bên ngoài](docs/architecture/OPENAI_PROVIDER.md). Khi bật AI bên ngoài, Finora chỉ gửi chủ đề đã nhận diện và các trường tài chính cần để giải thích kết quả, ví dụ số tiền vay, lãi, kỳ trả và dòng tiền sau trả nợ. Không gửi nguyên câu chat, tên, CCCD, hồ sơ đầy đủ, lịch sử hay tài liệu gốc. Lịch trả nợ do bộ tính Finora tạo. Nhà cung cấp và mã mô hình của bản demo cần được xác nhận theo môi trường triển khai.

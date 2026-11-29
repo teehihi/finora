@@ -576,8 +576,12 @@ const copy = {
     'What borrowing decision are you considering?',
   ],
   intelligenceDataHint: [
-    'Nhà cung cấp AI theo cấu hình máy chủ. Nếu dùng AI bên ngoài, câu hỏi hiện tại và xác nhận thao tác trung tính được gửi; hồ sơ, lịch sử và tài liệu vẫn ở Finora.',
-    'The AI provider follows server configuration. With an external provider, the current question and neutral tool acknowledgements are sent; your profile, history and documents stay in Finora.',
+    'Nhà cung cấp AI theo cấu hình máy chủ. Nếu dùng AI bên ngoài, Finora gửi chủ đề và số liệu tài chính cần để giải thích kết quả, không gửi nguyên câu chat, hồ sơ, lịch sử hay tài liệu.',
+    'The AI provider follows server configuration. If enabled, it receives the topic and financial figures needed to explain results, not the original message, full profile, history or documents.',
+  ],
+  intelligenceExternalNotice: [
+    'AI bên ngoài nhận số liệu cần để phân tích, không nhận thông tin định danh.',
+    'External AI receives relevant financial figures, not identity details.',
   ],
   intelligencePrivacy: ['Dữ liệu và chế độ xử lý', 'Data and processing mode'],
   intelligenceWorking: [
@@ -610,8 +614,8 @@ const copy = {
   intelligenceProfileUpdate: ['Cập nhật hồ sơ', 'Update profile'],
   intelligenceProfileReview: ['Kiểm tra thông tin hồ sơ', 'Review profile values'],
   intelligenceProfileUpdateHint: [
-    'Các giá trị này chỉ được lưu vào hồ sơ sau khi bạn xác nhận. Finora không gửi hồ sơ đến AI bên ngoài.',
-    'These values are saved to your profile only after you confirm. Finora does not send the profile to external AI.',
+    'Các giá trị này chỉ được lưu vào hồ sơ sau khi bạn xác nhận. Finora không gửi toàn bộ hồ sơ đến AI bên ngoài.',
+    'These values are saved to your profile only after you confirm. Finora does not send your full profile to external AI.',
   ],
   intelligenceProfileConfirm: ['Xác nhận cập nhật hồ sơ', 'Confirm profile update'],
   intelligenceProfileUpdated: ['Đã cập nhật hồ sơ', 'Profile updated'],

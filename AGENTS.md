@@ -11,7 +11,7 @@
 
 - Dùng nhánh riêng và quy trình trong [CONTRIBUTING.md](CONTRIBUTING.md). Không push hay merge vào `main`, không đổi giấy phép hoặc cấu hình GitHub có tác động quyền truy cập nếu chưa có quyết định của maintainer.
 - Không chạy kiểm thử với tài khoản, OTP, hợp đồng vay hoặc database production. Dùng fixture tổng hợp, che thông tin nhạy cảm trong ảnh và log.
-- Giữ trợ lý local là mặc định; gửi nội dung sang AI bên ngoài chỉ khi người dùng đồng ý cho yêu cầu đó. Không đưa hồ sơ lưu, lịch sử hoặc tài liệu tải lên vào payload.
+- Giữ trợ lý local là mặc định. Khi bật AI bên ngoài, báo rõ ở ô chat và chỉ gửi chủ đề dựng sẵn, số liệu tài chính liên quan được chọn từ bộ tính. Không chuyển nguyên câu chat, dữ liệu định danh, hồ sơ lưu đầy đủ, lịch sử hoặc tài liệu tải lên.
 - Nếu sửa UI, dùng thiết bị/nền tảng phù hợp để kiểm tra safe area, font tiếng Việt và fallback; ghi rõ phần chỉ được thử bằng web hoặc bundle.
 
 ## Quy trình thay đổi UX/UI

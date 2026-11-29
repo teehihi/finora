@@ -328,3 +328,100 @@ test('a provider HTTP failure falls back while preserving Claude for live recove
     gateway.close();
   }
 });
+
+test('gateway receives real engine figures without identity and invented figures fall back', async ({
+  context,
+}) => {
+  config({ path: 'apps/api/.env', quiet: true });
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(
+    new URL(process.env.DATABASE_URL!).hostname,
+  );
+  const observed: string[] = [];
+  const gateway = createServer(async (request, response) => {
+    if (request.url !== '/v1/messages') return response.writeHead(404).end();
+    const chunks: Buffer[] = [];
+    for await (const part of request) chunks.push(Buffer.from(part));
+    const body = JSON.parse(Buffer.concat(chunks).toString());
+    observed.push(JSON.stringify(body.messages));
+    const suppliedFact = 'Sau khoản trả giả định, dòng tiền còn 1.000.000 ₫/tháng.';
+    const text =
+      observed.length === 1
+        ? suppliedFact + '\nKhoản dự phòng khá mỏng nếu thu nhập giảm.'
+        : 'Tiền còn lại là 99.123.456 ₫ mỗi tháng.';
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        type: 'message',
+        id: 'msg_grounding_fixture',
+        role: 'assistant',
+        model: 'claude-sonnet-4-6',
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+        content: [{ type: 'text', text }],
+      }),
+    );
+  });
+  const bind = async (server: ReturnType<typeof createServer>) => {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return (server.address() as AddressInfo).port;
+  };
+  const gatewayPort = await bind(gateway);
+  const probe = createServer();
+  const apiPort = await bind(probe);
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  const base = 'http://localhost:' + apiPort;
+  const subprocess = spawn(process.execPath, ['dist/main.js'], {
+    cwd: 'apps/api',
+    env: {
+      ...process.env,
+      PORT: String(apiPort),
+      HOST: '127.0.0.1',
+      BETTER_AUTH_URL: base,
+      AI_PROVIDER: 'anthropic',
+      ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + gatewayPort,
+      ANTHROPIC_AUTH_TOKEN: 'synthetic-grounding-fixture',
+      ANTHROPIC_MODEL: 'claude-sonnet-4-6',
+      ANTHROPIC_RETRY_COUNT: '0',
+    },
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  try {
+    await expect
+      .poll(
+        async () => {
+          try {
+            return (await fetch(base + '/health')).status;
+          } catch {
+            return 0;
+          }
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(200);
+    await account(context.request);
+    const prompt =
+      'Tên Private Name, CCCD 012345678901, private@example.test. Thu nhập 15 triệu, chi phí 10 triệu, đang trả nợ 0 đồng. Khoản trả 4 triệu. Nếu thu nhập giảm 20% thì sao?';
+    const opts = { requestedProvider: 'anthropic' as const, externalConsent: true };
+    const grounded = await turn(context.request, prompt, opts, base + '/api/intelligence');
+    const fallback = await turn(context.request, prompt, opts, base + '/api/intelligence');
+    expect(observed).toHaveLength(2);
+    for (const payload of observed) {
+      expect(payload).toContain('4000000');
+      expect(payload).toContain('1000000');
+      expect(payload).toContain('-2000000');
+      expect(payload).not.toMatch(/Private Name|012345678901|private@example.test/);
+    }
+    expect(grounded.routing?.effectiveProvider).toBe('anthropic');
+    expect(grounded.answer).toContain('1.000.000 ₫/tháng');
+    expect(fallback.routing).toMatchObject({
+      effectiveProvider: 'mock',
+      fallbackReason: 'invalid_response',
+    });
+    expect(fallback.answer).not.toContain('99.123.456');
+    expect(fallback.blocks).toEqual(grounded.blocks);
+  } finally {
+    subprocess.kill();
+    await new Promise<void>((resolve) => gateway.close(() => resolve()));
+  }
+});
