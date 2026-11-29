@@ -1,6 +1,6 @@
 # Three-minute synthetic demo
 
-Use only a fresh local QA account and the idempotently seeded four **simulated** products. Run `pnpm run setup`, `pnpm build`, then `pnpm dev`; open `http://localhost:8081` and Mailpit for a QA sign-in code. Keep Fin in local mode unless a configured live provider is explicitly consented to for that single synthetic prompt. The visible provider label distinguishes the modes. Do not use a real contract or borrower profile.
+Use only a fresh local QA account and the idempotently seeded four **simulated** products. Run `pnpm run setup`, `pnpm build`, then `pnpm dev`; open `http://localhost:8081` and Mailpit for a QA sign-in code. Finora follows the server's `AI_PROVIDER` setting; use only synthetic prompts when it is configured to call an external provider. Do not use a real contract or borrower profile.
 
 | Time      | Action and talking point                                                                                                                                                                                                                                  |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -2,52 +2,45 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createLegacyAccount } from './legacy-fixture';
 
-test('Claude availability exposes per-message external consent in the privacy panel', async ({
+test.use({ viewport: { width: 393, height: 852 }, actionTimeout: 10_000 });
+
+test('uses the server AI provider without provider or consent controls', async ({
   page,
   context,
-}, testInfo) => {
+}) => {
   const created = await createLegacyAccount(context.request, {
-    name: 'Synthetic consent QA',
+    name: 'Synthetic provider default QA',
     email: randomUUID() + '@example.test',
     password: randomUUID(),
   });
   expect(created.ok(), await created.text()).toBe(true);
+
   await page.route('**/api/intelligence/status', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ provider: 'anthropic' }),
+      body: JSON.stringify({ provider: 'anthropic', available: ['anthropic'] }),
     }),
   );
-  await page.goto('/assistant');
-  await page.getByRole('button', { name: 'Dùng AI bên ngoài cho câu này' }).click();
-  const consent = page.getByRole('switch', { name: 'Cho phép xử lý bên ngoài' });
-  await expect(consent).toBeVisible();
-  await expect(consent).not.toBeChecked();
-  await consent.click();
-  await expect(consent).toBeChecked();
-  await page.screenshot({ path: testInfo.outputPath('claude-consent-desktop.png') });
-  await page.getByRole('button', { name: 'Đóng' }).click();
-
   const rows: Record<string, unknown>[] = [];
   await page.route('**/api/intelligence/history', (route) => route.fulfill({ json: rows }));
   await page.route('**/api/intelligence/stream', (route) => {
     const { prompt, requestedProvider, externalConsent } = route.request().postDataJSON();
-    const provider = externalConsent ? 'fallback' : 'mock';
-    const answer = 'Kết quả dùng bộ phân tích cục bộ.';
+    expect(requestedProvider).toBe('anthropic');
+    expect(externalConsent).toBe(true);
+    const answer = 'Mình có thể giúp bạn phân tích khoản vay.';
     const id = randomUUID();
     rows.push({
       id,
       prompt,
       answer,
-      provider,
+      provider: 'anthropic',
       createdAt: new Date().toISOString(),
       simulationId: null,
       blocks: [],
     });
-    expect(requestedProvider).toBe(externalConsent ? 'anthropic' : 'mock');
     const events = [
-      { type: 'meta', provider },
+      { type: 'meta', provider: 'anthropic' },
       { type: 'delta', text: answer },
       { type: 'done', turnId: id },
     ];
@@ -57,22 +50,34 @@ test('Claude availability exposes per-message external consent in the privacy pa
       body: events.map((event) => 'data: ' + JSON.stringify(event) + '\n\n').join(''),
     });
   });
-  async function send(prompt: string, name: string, externalConsent: boolean) {
-    await page.getByRole('textbox', { name: 'Bạn đang cân nhắc khoản vay nào?' }).fill(prompt);
-    const sent = page.waitForRequest('**/api/intelligence/stream');
-    await page.getByRole('button', { name, exact: true }).click();
-    expect((await sent).postDataJSON().externalConsent).toBe(externalConsent);
-    await expect(page.getByText(prompt, { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
-  }
-  await send('Tôi muốn vay 20 triệu.', 'Gửi tới Claude', true);
-  await expect(page.getByText('AI lỗi · dùng cục bộ')).toBeVisible();
-  await page.reload();
-  await send('Thu nhập là 12 triệu.', 'Gửi tới Claude', true);
-  await page.getByRole('button', { name: 'Dữ liệu và chế độ xử lý' }).first().click();
-  await expect(consent).toBeChecked();
-  await consent.click();
-  await expect(consent).not.toBeChecked();
+
+  await page.goto('/assistant');
+  await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeDisabled();
+  await expect(page.getByText(/Đã chọn AI bên ngoài/)).toHaveCount(0);
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByText(/AI bên ngoài nhận số liệu cần để phân tích/)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu của bạn' }).click();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByText('Chưa có lịch sử trò chuyện.')).toBeVisible();
+  await expect(page.getByText(/dịch vụ AI bên ngoài/i)).toHaveCount(0);
   await page.getByRole('button', { name: 'Đóng' }).click();
-  await send('Thu nhập của tôi là bao nhiêu?', 'Gửi', false);
+
+  const prompt = 'So sánh khoản vay 50 triệu trong 12 và 24 tháng.';
+  await page.getByRole('textbox', { name: 'Bạn đang cân nhắc khoản vay nào?' }).fill(prompt);
+  await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeEnabled();
+  const sent = page.waitForRequest('**/api/intelligence/stream');
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  const request = await sent;
+  expect(request.postDataJSON()).toMatchObject({
+    requestedProvider: 'anthropic',
+    externalConsent: true,
+  });
+  await expect(page.getByText(prompt, { exact: true })).toBeVisible();
+  await expect(page.getByText('Mô phỏng cục bộ', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu của bạn' }).click();
+  await expect(page.getByRole('button', { name: 'Xóa lịch sử phân tích' })).toBeVisible();
+  await expect(page.getByText('Chưa có lịch sử trò chuyện.')).toHaveCount(0);
 });

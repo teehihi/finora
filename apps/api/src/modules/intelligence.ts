@@ -49,7 +49,6 @@ import {
   needsExternalTools,
   nextConversationFields,
   normalizeVn,
-  redactExternalPrompt,
   repaymentPreferenceGap,
   scenarioInput,
   snapshotOf,
@@ -78,13 +77,13 @@ import {
   type IntelligenceProviderTool,
 } from './intelligence-provider.js';
 import { AnthropicIntelligenceProvider } from './intelligence-anthropic.js';
+import { providerContext, type PaymentBudget } from './intelligence-grounding.js';
 import { evidenceFromAnalysis, validateNarrative } from './intelligence-narrative.js';
 import { assistantInstructions, localGeneralFallback } from './intelligence-response-policy.js';
 import { asksForSummary, recallAnswer, recallQuestion } from './intelligence-recall.js';
 import {
   dialogueAnswer,
   dialogueQuestion,
-  identityAnswer,
   publicDialogueQuestion,
 } from './intelligence-dialogue.js';
 import { conversationFieldLabels, resolvePendingReply } from './intelligence-reply.js';
@@ -128,6 +127,9 @@ const providers = {
 };
 const primary = env.AI_PROVIDER === 'mock' ? undefined : providers[env.AI_PROVIDER];
 const models = { mock: 'local', anthropic: env.ANTHROPIC_MODEL, openai: env.OPENAI_MODEL };
+// Legacy clients may opt out, but cannot activate or choose a server-side provider.
+const providerForRequest = (input: IntelligenceRequest) =>
+  input.externalConsent === false ? 'mock' : (primary?.id ?? 'mock');
 const num = (n: number, locale: IntelligenceRequest['locale']) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(n);
 const nextMonth = () => {
@@ -302,11 +304,11 @@ function toolsForQuestion(prompt: string, route: string) {
 async function classify(
   input: IntelligenceRequest,
   routing: IntelligenceRouting,
-  route: 'recall' | 'summary' | 'document' | 'consultation' | 'general' | 'dialogue',
+  route: 'consultation' | 'general',
   requiredTool: ToolName | undefined,
   requestSignal: AbortSignal,
-  evaluate: () => Promise<{ blocks: IntelligenceBlock[] }>,
-  publicQuestion?: string,
+  evaluate: () => Promise<{ blocks: IntelligenceBlock[]; paymentBudget?: PaymentBudget }>,
+  dialogue?: ReturnType<typeof dialogueQuestion>,
 ) {
   const choice = routing.requestedProvider;
   if (!routing.consent || choice === 'mock') return null;
@@ -314,7 +316,12 @@ async function classify(
   if (!phase) {
     routing.fallbackReason = 'unconfigured';
     logger.warn(
-      { requestId: input.requestId, requestedProvider: choice, reason: 'unconfigured' },
+      {
+        requestId: input.requestId,
+        requestedProvider: choice,
+        answerSource: 'local_fallback',
+        reason: 'unconfigured',
+      },
       'intelligence provider unavailable',
     );
     return null;
@@ -325,14 +332,29 @@ async function classify(
   const selected = new Set<ToolName>();
   let toolResults = 0;
   let evaluated: Awaited<ReturnType<typeof evaluate>> | undefined;
-  // Stored history, profiles and documents stay on Finora.
+  if (route === 'consultation') evaluated = await evaluate();
   const prompt =
-    publicQuestion ??
-    (route === 'recall' || route === 'summary' || route === 'document' || route === 'dialogue'
-      ? 'Finora will answer this request from private data on its own server.'
-      : redactExternalPrompt(input.prompt));
+    (route === 'general' ? publicDialogueQuestion(dialogue) : undefined) ??
+    providerContext(route, input.prompt, evaluated?.blocks ?? [], evaluated?.paymentBudget);
+  if (prompt === null) return null;
+  const facts = evidenceFromAnalysis(
+    evaluated?.blocks ?? [],
+    input.locale,
+    evaluated?.paymentBudget,
+  );
   const messages: IntelligenceProviderMessage[] = [
-    { role: 'user', content: 'Request type: ' + route + '\n' + prompt },
+    {
+      role: 'user',
+      content:
+        'Request type: ' +
+        route +
+        '\n' +
+        prompt +
+        (facts.length
+          ? '\nIf quoting a number, copy a complete fact below verbatim on its own line. Explain the implications without inventing figures. Null means unknown.\n' +
+            facts.map(({ text }) => text).join('\n')
+          : ''),
+    },
   ];
   const allowed = toolsForQuestion(input.prompt, route);
   const offeredTools = declarations.filter(({ name }) => allowed.some((tool) => tool === name));
@@ -343,8 +365,8 @@ async function classify(
         instructions:
           assistantInstructions(input.locale) +
           (route === 'general'
-            ? '. Answer the supplied question directly in one short paragraph. Explain general concepts in plain language. If the question needs private or previous information, ask which detail to explain. Do not invent figures, quotes, lender terms, approvals, personal data or advice to take action. Do not claim accounts or documents were accessed. Omit links, numeric examples and redaction markers.'
-            : '. Choose relevant read-only tools from the fixed list. Give one short neutral acknowledgement. Never supply numerical claims, rates, assumptions or eligibility claims. Finora renders verified results locally.'),
+            ? ' Explain only the stated topic. Use no numerical examples, lender offers, links, or assertions about the user.'
+            : ''),
         messages,
         tools: offeredTools,
         requiredTool: i === 0 ? requiredTool : undefined,
@@ -353,33 +375,42 @@ async function classify(
       });
       if (response.kind === 'text') {
         if (i === 0 && requiredTool) throw new IntelligenceProviderError('invalid_response');
-        routing.effectiveProvider = phase.id;
         evaluated ??= await evaluate();
         const narrative = validateNarrative(
           response.text,
-          evidenceFromAnalysis(evaluated.blocks, input.locale),
+          evidenceFromAnalysis(evaluated.blocks, input.locale, evaluated.paymentBudget),
           route === 'general' ? 'education' : 'analysis',
         );
-        if (narrative.reason)
+        if (!narrative.text) {
+          routing.fallbackReason = 'invalid_response';
           logger.warn(
-            { requestId: input.requestId, provider: phase.id, rule: narrative.reason },
-            'intelligence narrative rejected',
+            {
+              requestId: input.requestId,
+              attemptedProvider: phase.id,
+              model: routing.model,
+              answerSource: 'local_fallback',
+              reason: narrative.reason,
+              ms: Date.now() - start,
+              toolSelections: selected.size,
+              toolResults,
+            },
+            'intelligence provider response rejected',
           );
+          return null;
+        }
+        routing.effectiveProvider = phase.id;
         logger.info(
           {
-            provider: phase.id,
             requestId: input.requestId,
+            provider: phase.id,
             model: routing.model,
+            answerSource: phase.id,
             ms: Date.now() - start,
             toolSelections: selected.size,
             toolResults,
           },
           'intelligence provider',
         );
-        if (route === 'general' && !narrative.text) {
-          routing.effectiveProvider = 'mock';
-          routing.fallbackReason = 'invalid_response';
-        }
         return narrative.text;
       }
       if (i > 0 || i === env.FINORA_AI_MAX_ROUNDS)
@@ -429,9 +460,10 @@ async function classify(
           : 'provider_error';
     logger.warn(
       {
-        provider: phase.id,
         requestId: input.requestId,
+        provider: phase.id,
         model: routing.model,
+        answerSource: 'local_fallback',
         ms: Date.now() - start,
         category,
         httpStatus: error instanceof IntelligenceProviderError ? error.status : undefined,
@@ -497,7 +529,7 @@ async function resultFor(
   const scope = { userId, conversationId: input.conversationId ?? null };
   const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
   progress('profile');
-  const [rawProfile, rows, latest] = await Promise.all([
+  const [rawProfile, rows] = await Promise.all([
     db.financialProfile.findUnique({ where: { userId } }),
     db.intelligenceTurn.findMany({
       where: { ...scope, simulationId: input.simulationId ?? null },
@@ -505,21 +537,14 @@ async function resultFor(
       take: 50,
       select: { blocks: true, prompt: true, answer: true, simulationId: true },
     }),
-    input.requestedProvider === undefined
-      ? db.intelligenceTurn.findFirst({ where: scope, orderBy, select: { blocks: true } })
-      : null,
   ]);
   const history = rows.map((row) => ({ ...row, ...storedTurnMemory(row.blocks) }));
-  const savedChoice = storedRouting(latest?.blocks)?.requestedProvider;
-  const requestedProvider =
-    input.requestedProvider ??
-    (savedChoice && savedChoice !== 'mock' ? savedChoice : undefined) ??
-    (input.externalConsent ? (primary?.id ?? 'mock') : 'mock');
+  const requestedProvider = providerForRequest(input);
   const routing: IntelligenceRouting = {
     requestedProvider,
     effectiveProvider: 'mock',
     model: models[requestedProvider],
-    consent: input.externalConsent === true && requestedProvider !== 'mock',
+    consent: requestedProvider !== 'mock',
     fallbackReason: null,
   };
   const knownProfile = rawProfile
@@ -536,7 +561,7 @@ async function resultFor(
   if (!document && isGreeting(input.prompt))
     return {
       provider: 'mock' as const,
-      routing,
+      routing: { ...routing, consent: false },
       answer: dialogueAnswer({ kind: 'greeting' }, {}, input.locale),
       blocks: [] as IntelligenceBlock[],
       context: previous,
@@ -545,7 +570,7 @@ async function resultFor(
   if (current.blocked)
     return {
       provider: 'mock' as const,
-      routing,
+      routing: { ...routing, consent: false },
       answer:
         input.locale === 'vi-VN'
           ? 'Mình có thể giúp bạn ước tính và hiểu điều kiện vay. Finora chỉ dùng dữ liệu của tài khoản được cấp quyền và không cam kết kết quả xét duyệt.'
@@ -570,7 +595,7 @@ async function resultFor(
       : 'Does this amount refer to ' + choices.join(' or ') + '?';
     return {
       provider: 'mock' as const,
-      routing,
+      routing: { ...routing, consent: false },
       answer,
       blocks: [{ kind: 'missing' as const, fields: reply.fields, message: answer }],
       context: previous,
@@ -663,20 +688,20 @@ async function resultFor(
           );
   let pending: ReturnType<typeof evaluate> | undefined;
   const evaluateOnce = () => (pending ??= evaluate());
-  if (routing.consent) progress('provider');
-  const narrative = await classify(
-    input,
-    routing,
-    route,
-    requiresSchedule ? 'simulateLoan' : undefined,
-    signal,
-    evaluateOnce,
-    reply?.kind === 'resolved'
-      ? 'The user supplied a private clarification to the preceding question. Acknowledge it without guessing or repeating any details; Finora will process it locally.'
-      : route === 'general'
-        ? publicDialogueQuestion(dialogue)
-        : undefined,
-  );
+  const mayCallProvider = routing.consent && (route === 'consultation' || route === 'general');
+  routing.consent = mayCallProvider;
+  if (mayCallProvider) progress('provider');
+  const narrative = mayCallProvider
+    ? await classify(
+        input,
+        routing,
+        route,
+        requiresSchedule ? 'simulateLoan' : undefined,
+        signal,
+        evaluateOnce,
+        dialogue,
+      )
+    : null;
   const result = await evaluateOnce();
   const spending =
     spendingQuestion && (current.expenses === undefined || statedMonthlySpending)
@@ -708,13 +733,11 @@ async function resultFor(
         ? ('local_fallback' as const)
         : ('local' as const),
     answer:
-      dialogue?.kind === 'identity'
-        ? identityAnswer(routing, input.locale)
-        : route === 'general'
-          ? spendingContext + (narrative ?? result.answer)
-          : narrative && supplementsAnalysis
-            ? narrative + '\n\n' + result.answer
-            : result.answer,
+      route === 'general'
+        ? spendingContext + (narrative ?? result.answer)
+        : narrative && supplementsAnalysis
+          ? narrative + '\n\n' + result.answer
+          : result.answer,
     context: carryConversationBudget(result.context, previous),
     memory: {
       ...(dialogue?.kind === 'education' && dialogue.concept ? { topic: dialogue.concept } : {}),
@@ -804,8 +827,8 @@ async function renderAnalysis(
     });
     notice(
       say(
-        'Tài liệu chỉ được rà soát cục bộ. Hãy mở bản xem xét để đối chiếu từng giá trị và trích dẫn; dữ liệu chưa xác nhận không dùng để tính lịch trả nợ.',
-        'The document was reviewed locally. Open its review to verify each value and citation; unconfirmed extracted terms are not used for a repayment schedule.',
+        'Mở bản rà soát để đối chiếu điều khoản với tài liệu gốc. Fin chỉ dùng thông tin bạn xác nhận để tính lịch trả nợ.',
+        'Open the review to check the terms against the original. Fin uses only the terms you confirm to calculate the repayment schedule.',
       ),
     );
   }
@@ -870,11 +893,21 @@ async function renderAnalysis(
     );
   if (shouldAssess && profile.profile)
     out.push(toAffordability(profile.profile, profile.basis, intent.savings));
+  let paymentBudget: PaymentBudget | undefined;
   if (!invalid.length && profile.profile && intent.knownPayment !== undefined) {
     const p = profile.profile;
     const before = p.income - p.expenses - p.debt;
-    const adjusted = stressBudget(p, intent)?.cashFlow ?? before;
-    const after = num(adjusted - intent.knownPayment, input.locale);
+    const stress = stressBudget(p, intent);
+    paymentBudget = {
+      monthlyPayment: intent.knownPayment,
+      remainingCash: before - intent.knownPayment,
+      stressRemainingCash: stress ? stress.cashFlow - intent.knownPayment : null,
+      incomeReductionPercent: intent.incomeCut ?? null,
+    };
+    const after = num(
+      paymentBudget.stressRemainingCash ?? paymentBudget.remainingCash,
+      input.locale,
+    );
     const assumed = profileSchema.safeParse({
       ...p,
       debt: p.debt + intent.knownPayment,
@@ -1418,6 +1451,7 @@ async function renderAnalysis(
   if (env.NODE_ENV === 'development')
     logger.info({ resultKinds: bounded.map(({ kind }) => kind) }, 'intelligence tool trace');
   return {
+    paymentBudget,
     answer: localAnswer,
     blocks: intelligenceBlocksSchema.parse(bounded),
     // Do not overwrite the last usable context with an invalid, rejected edit.
@@ -1536,12 +1570,7 @@ export class IntelligenceController {
       prior &&
       (prior.prompt !== input.prompt ||
         prior.conversationId !== (input.conversationId ?? null) ||
-        (priorRouting &&
-          (priorRouting.consent !==
-            (input.externalConsent === true &&
-              (input.requestedProvider ?? priorRouting.requestedProvider) !== 'mock') ||
-            (input.requestedProvider !== undefined &&
-              priorRouting.requestedProvider !== input.requestedProvider))) ||
+        (priorRouting?.consent && input.externalConsent === false) ||
         prior.simulationId !== (input.simulationId ?? null) ||
         (analysisBlocks(prior.blocks).find((block) => block.kind === 'document_review')
           ?.documentId ?? null) !== (input.documentId ?? null))
@@ -1631,6 +1660,7 @@ export class IntelligenceController {
           requestedProvider: result.routing?.requestedProvider,
           effectiveProvider: result.routing?.effectiveProvider,
           consent: result.routing?.consent,
+          model: result.routing?.model,
           fallbackReason: result.routing?.fallbackReason,
         },
         'intelligence turn completed',

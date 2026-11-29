@@ -32,7 +32,7 @@ export function FinAvatar({ large = false }: { large?: boolean }) {
   );
 }
 
-export function FinTypingIndicator({ label }: { label?: string }) {
+export function FinTypingIndicator() {
   const { t, colors: c } = useDesign();
   const reduceMotion = useReducedMotion();
   const dots = useRef([
@@ -72,7 +72,7 @@ export function FinTypingIndicator({ label }: { label?: string }) {
     <View
       accessible
       accessibilityRole="text"
-      accessibilityLabel={label ?? t('assistantPreparing')}
+      accessibilityLabel={t('assistantPreparing')}
       accessibilityLiveRegion="polite"
       style={{
         alignSelf: 'flex-start',

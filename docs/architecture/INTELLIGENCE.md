@@ -38,15 +38,14 @@ Finora does not approve loans, apply on the user's behalf, or initiate payments.
   Product metadata comes from checked-in reviewed public sources, while math comes
   from the existing Decimal.js financial engine. A nominal monthly rate can be
   multiplied by 12 only with clear disclosure; it is not APR including fees.
-- Optional OpenAI Responses and Anthropic Messages adapters can select strict allowlisted read-only
-  operations, including bounded parallel proposals. It receives only the redacted current question following explicit
-  per-request consent. No database profile, uploaded documents, previous turns,
+- Optional OpenAI Responses and Anthropic Messages adapters are selected by the server's
+  `AI_PROVIDER` setting and can propose strict allowlisted read-only operations, including
+  bounded parallel proposals. They receive fixed topic labels and selected financial figures for consultation, not raw prompts. No database
+  profile, uploaded documents, previous turns,
   email, phone, private URL, tokens or user ID are sent. It receives a coarse tool
-  completion acknowledgement, not private numerical output. For general questions,
-  the provider answers the current question directly. The server validates that
-  text before showing it and uses a local explanation or clarification if it
-  cannot use the answer. Financial figures, lender terms and eligibility remain
-  grounded in typed server results. Provider wording is never used as calculation input.
+  completion acknowledgement, not private numerical output. A short qualitative
+  model sentence may appear above the local explanation after a server guard excludes
+  numbers, rates, links and eligibility claims. It is never used as calculation input.
   The server re-validates every selection and renders typed, deterministic blocks.
 - Server SSE emits provider metadata, readable chunks, verified blocks and the
   persisted turn ID. Client retries use the same request ID. A bounded per-account
@@ -105,27 +104,9 @@ does not inherit the preceding loan's assumptions. The consultation keeps stated
 income, living costs, debt payments, savings, minimum reserve, preferred payment,
 term and income stability in the owner-scoped conversation. Approximate monetary
 values remain marked as such; a user-stated number is not independently verified.
-The local response acknowledges new facts and can summarize retained facts. With
-per-request consent and a configured external provider, the header opens the
-privacy control; a provider failure is labeled as a local fallback.
-
-“Bạn là AI bên nào?” describes Finora and the provider that handled the current
-turn. Follow-ups such as “Còn khoản đó thì sao?” and “Mục đích vay lúc nãy là gì?”
-read the authorized loan context. An explanation like “DTI là gì?” can be
-followed by “Cái đó có ý nghĩa gì?” or “Giải thích”. Finora resolves the topic locally
-from the recent conversation. With consent, Claude can receive a predefined general
-question about the resolved topic such as spending or budgeting. The question contains
-no messages, financial values or other account details from the history. If the topic
-is unclear, Finora asks what the user meant. For private recalls such as the current
-loan amount, the external provider receives only a generic task label.
-
-Finora also stores the resolved topic in the conversation turn. A short choice
-such as “chọn hướng thứ nhất” can select a recently offered approach, and
-“cho ví dụ dễ hiểu” keeps that topic. Claude receives a predefined educational
-question and the requested explanation style. A bare financial value is bound
-only when the preceding question identifies one compatible field. If several
-fields fit, Finora asks the user to label the value before applying it. This
-interpretation stays in the private conversation, including for historical recall.
+The local response acknowledges new facts and can summarize retained facts. The
+server's `AI_PROVIDER` setting chooses local or external processing; the client
+does not override it. A provider failure uses the disclosed local fallback.
 
 The comparison uses the same principal, nominal rate, method and fee assumption.
 Unknown fees stay unknown. The highlighted cash-flow value subtracts the highest
@@ -145,3 +126,14 @@ scope, prior assumptions, private legacy rows, unknown fees and APR. The browser
 journey in `tests/e2e/intelligence-workspace.spec.ts` uses synthetic data and local
 analysis to verify clarification, both durations, explicit stress submission,
 review and confirmed saving.
+
+### Short replies and conversation memory
+
+Finora resolves follow-up topics, explanations, and choices on the server, within a
+single signed-in user's conversation and simulation scope. A bare amount is assigned
+only when the preceding turn identifies a single compatible field; when multiple
+fields fit, Fin asks which was intended and leaves the financial context unchanged
+until the user answers. Recall and summaries are generated locally. An external
+provider can receive only a code-owned educational topic and presentation style,
+not the follow-up wording or the history used to infer it. Legacy client requests
+can opt out of external processing; they cannot select an alternative provider.

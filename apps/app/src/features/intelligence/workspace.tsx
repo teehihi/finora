@@ -13,7 +13,6 @@ import { SourceSerif4_500Medium } from '@expo-google-fonts/source-serif-4/500Med
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Animated,
   Easing,
@@ -42,12 +41,9 @@ import {
   Square,
 } from 'lucide-react-native';
 import {
-  intelligenceProviderSchema,
   type IntelligenceBlock,
   type IntelligenceEvent,
-  type IntelligenceProviderChoice,
   type IntelligenceRequest,
-  type IntelligenceTurn,
 } from '@finora/contracts';
 import { dark, tokens } from '@finora/design-tokens';
 import { date } from '@finora/i18n';
@@ -58,7 +54,6 @@ import {
   Dialog,
   Heading,
   Text,
-  Switch,
   useDesign,
   useReducedMotion,
 } from '@finora/ui';
@@ -76,7 +71,7 @@ import {
 } from './fin-tab-picker';
 import { useFinPreviousPeer, useFinPromptDraft, useFinSwipeNavigation } from './prompt-session';
 import { AnalysisBlocks } from './blocks';
-import { FinancePrompt, FinAvatar, FinTypingIndicator, ModeMark } from './presentation';
+import { FinancePrompt, FinAvatar, FinTypingIndicator } from './presentation';
 import { chooseDraftPrompt, chooseSimulationId } from './model';
 import {
   clearIntelligenceHistory,
@@ -97,17 +92,9 @@ const finInputFont = {
   lineHeight: FIN_INPUT_LINE_HEIGHT,
 } as const;
 
-type Provider = IntelligenceTurn['provider'];
 type ProgressStage = Extract<IntelligenceEvent, { type: 'progress' }>['stage'];
-const progressLabel = {
-  provider: 'intelligenceProgressProvider',
-  profile: 'intelligenceProgressProfile',
-  catalog: 'intelligenceProgressCatalog',
-  calculation: 'intelligenceProgressCalculation',
-} as const;
 type Draft = {
   request: IntelligenceRequest;
-  provider?: Provider;
   progress?: ProgressStage;
   answer: string;
   blocks: IntelligenceBlock[];
@@ -280,24 +267,12 @@ function Desk({
   );
   const queryClient = useQueryClient();
   const historyKey = ['intelligence-history', uid, conversationId] as const;
-  const providerKey = ['intelligence-preference', uid, conversationId] as const;
-  const preferenceStorageKey = 'finora:provider:' + uid + ':' + (conversationId ?? 'default');
   const status = useQuery({
     queryKey: ['intelligence-provider', uid],
     queryFn: ({ signal }) => loadIntelligenceStatus(signal),
     retry: false,
   });
   const available = status.data?.available ?? [];
-  const allowConsent = available.length > 0;
-  const preference = useQuery({
-    queryKey: providerKey,
-    queryFn: async () => {
-      const stored = await AsyncStorage.getItem(preferenceStorageKey).catch(() => null);
-      return intelligenceProviderSchema.safeParse(stored).data ?? null;
-    },
-    enabled: Boolean(uid),
-    staleTime: Infinity,
-  });
   const history = useQuery({
     queryKey: historyKey,
     queryFn: ({ signal }) => loadIntelligenceHistory(signal, conversationId),
@@ -313,30 +288,10 @@ function Desk({
   const scopeUnavailable = Boolean(simulationId && (saved.isPending || saved.isError));
   const historyRows = history.data ?? [];
   const last = historyRows.at(-1);
-  const selected = preference.data ?? last?.routing?.requestedProvider ?? 'mock';
+  // The API's configured provider is the single source of truth for this session.
+  const selected = status.data?.provider ?? 'mock';
   const externalConsent = selected !== 'mock' && available.includes(selected);
-  const providerLabel = selected === 'anthropic' ? 'Claude' : 'OpenAI';
-  const sendLabel = externalConsent
-    ? t('intelligenceSendExternal') + ' ' + providerLabel
-    : t('send');
-
-  function selectProvider(choice: IntelligenceProviderChoice) {
-    if (!uid) return;
-    if (choice === 'mock') active.current?.abort();
-    void queryClient.cancelQueries({ queryKey: providerKey, exact: true });
-    queryClient.setQueryData(providerKey, choice);
-    void AsyncStorage.setItem(preferenceStorageKey, choice).catch(() => undefined);
-  }
-
-  function setConsent(enabled: boolean) {
-    selectProvider(
-      enabled
-        ? (available.find((provider) => provider === status.data?.provider) ??
-            available[0] ??
-            'mock')
-        : 'mock',
-    );
-  }
+  const providerReady = Boolean(status.data) && !status.isFetching && !status.isError;
   const current =
     draft?.stage === 'done' &&
     last?.answer === draft.answer &&
@@ -383,7 +338,13 @@ function Desk({
   }
 
   async function submit(retry?: IntelligenceRequest) {
-    if (clearing || active.current || (!retry && (!prompt.trim() || scopeUnavailable))) return;
+    if (
+      clearing ||
+      active.current ||
+      !providerReady ||
+      (!retry && (!prompt.trim() || scopeUnavailable))
+    )
+      return;
     const request: IntelligenceRequest = retry
       ? { ...retry }
       : {
@@ -396,7 +357,7 @@ function Desk({
           requestedProvider: selected,
           externalConsent,
         };
-    // A retry after changing the selection is a new request with new consent.
+    // A retry follows the provider currently configured by the API.
     if (
       retry &&
       (retry.externalConsent !== externalConsent || retry.requestedProvider !== selected)
@@ -422,7 +383,6 @@ function Desk({
         if (!currentRequest() || control.signal.aborted) return;
         switch (event.type) {
           case 'meta':
-            reply = { ...reply, provider: event.provider };
             break;
           case 'progress':
             reply = { ...reply, progress: event.stage };
@@ -481,7 +441,6 @@ function Desk({
     setClearing(true);
     try {
       await clearIntelligenceHistory(new AbortController().signal, conversationId);
-      selectProvider('mock');
       await queryClient.cancelQueries({ queryKey: historyKey, exact: true });
       queryClient.setQueryData(historyKey, []);
       initial.current = false;
@@ -554,7 +513,7 @@ function Desk({
     </FinBarButton>
   );
 
-  const sendUnavailable = !stream && (!hasDraft || scopeUnavailable || clearing);
+  const sendUnavailable = !stream && (!hasDraft || scopeUnavailable || clearing || !providerReady);
   const inputPadding = phone ? 5 : 11;
   const composerGrown = inputHeight > FIN_INPUT_MIN_HEIGHT;
   const singleLineInputNudge = phone && !composerGrown ? 3 : 0;
@@ -666,7 +625,7 @@ function Desk({
   );
   const sendButton = (
     <FinBarButton
-      label={stream ? t('stop') : sendLabel}
+      label={stream ? t('stop') : t('send')}
       disabled={sendUnavailable}
       onPress={() => (stream ? active.current?.abort() : void submit())}
       backgroundColor={sendUnavailable ? (c === dark ? c.secondary : '#D7EDDF') : c.primary}
@@ -724,23 +683,6 @@ function Desk({
             {t('ai')}
           </Text>
         </View>
-        {allowConsent && externalConsent ? (
-          <View style={{ marginLeft: 'auto' }}>
-            <Action label={t('intelligencePrivacy')} onPress={() => openPrivacy(true)}>
-              <ModeMark label={t('intelligenceExternalReady') + ' · ' + providerLabel} external />
-            </Action>
-          </View>
-        ) : allowConsent ? (
-          <Action
-            label={t('intelligenceChooseExternal')}
-            onPress={() => openPrivacy(true)}
-            style={{ marginLeft: 'auto', minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text small bold style={{ color: c.primary }}>
-              {t('intelligenceChooseExternalShort')}
-            </Text>
-          </Action>
-        ) : null}
         {!wide && !phone ? toolsButton : null}
       </View>
 
@@ -889,7 +831,6 @@ function Desk({
                   turnId={row.id}
                   prompt={row.prompt}
                   answer={row.answer}
-                  provider={row.provider}
                   blocks={row.blocks}
                   followUp={
                     index === historyRows.length - 1 &&
@@ -913,18 +854,11 @@ function Desk({
                   turnId={current.stage === 'done' ? current.turnId : undefined}
                   prompt={current.request.prompt}
                   answer={current.answer}
-                  provider={current.provider}
                   blocks={current.blocks}
                   followUp={current.stage === 'done' && !prompt.trim() ? fill : undefined}
                 />
                 {current.stage === 'sending' && !current.blocks.length ? (
-                  <FinTypingIndicator
-                    label={
-                      current.progress
-                        ? t(progressLabel[current.progress])
-                        : t('intelligenceWorking')
-                    }
-                  />
+                  <FinTypingIndicator />
                 ) : null}
                 {current.stage === 'stopped' || current.stage === 'failed' ? (
                   <View style={{ alignItems: 'flex-start' }}>
@@ -936,7 +870,8 @@ function Desk({
                       )}
                     </Text>
                     <Action
-                      label={externalConsent ? sendLabel : t('retry')}
+                      label={t('retry')}
+                      disabled={!providerReady}
                       onPress={() => void submit(current.request)}
                     >
                       <Text small bold style={{ color: c.primary }}>
@@ -1043,11 +978,6 @@ function Desk({
                 </Animated.View>
               </View>
             </View>
-            {allowConsent && externalConsent ? (
-              <Text small muted>
-                {sendLabel + ' · ' + t('intelligenceConsentOn')}
-              </Text>
-            ) : null}
           </View>
         </View>
         {wide ? (
@@ -1081,24 +1011,6 @@ function Desk({
         visible={privacy}
         onClose={() => openPrivacy(false)}
       >
-        <Text>{t('intelligenceDataHint')}</Text>
-        {allowConsent ? (
-          <Switch label={t('intelligenceConsent')} value={externalConsent} onChange={setConsent} />
-        ) : null}
-        {externalConsent && available.length > 1
-          ? available.map((choice) => (
-              <Button
-                key={choice}
-                label={choice === 'anthropic' ? 'Claude' : 'OpenAI'}
-                variant="outline"
-                disabled={selected === choice}
-                onPress={() => selectProvider(choice)}
-              />
-            ))
-          : null}
-        <Text small muted>
-          {t('intelligenceCaution')}
-        </Text>
         {historyRows.length ? (
           <Button
             label={t('intelligenceClear')}
@@ -1110,7 +1022,9 @@ function Desk({
               setConfirmClear(true);
             }}
           />
-        ) : null}
+        ) : (
+          <Text muted>{t('intelligenceHistoryEmpty')}</Text>
+        )}
       </BottomSheet>
       <Dialog
         title={t('intelligenceConfirmClear')}
@@ -1145,14 +1059,12 @@ function Desk({
 function Turn({
   prompt,
   answer,
-  provider,
   blocks,
   turnId,
   followUp,
 }: {
   prompt: string;
   answer: string;
-  provider?: Provider;
   blocks: IntelligenceBlock[];
   turnId?: string;
   followUp?: (value: string) => void;
@@ -1182,19 +1094,6 @@ function Turn({
             <Text small bold style={{ color: c.primary }}>
               {t('ai')}
             </Text>
-            {provider ? (
-              <ModeMark
-                label={
-                  provider === 'mock'
-                    ? t('intelligenceLocal')
-                    : provider === 'fallback'
-                      ? t('intelligenceFallback')
-                      : t('intelligenceRemote') +
-                        (provider === 'anthropic' ? ' · Claude' : ' · OpenAI')
-                }
-                external={provider === 'openai' || provider === 'anthropic'}
-              />
-            ) : null}
           </View>
           {answer ? (
             <View

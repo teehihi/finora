@@ -1,4 +1,4 @@
-import type { IntelligenceRequest, IntelligenceRouting } from '@finora/contracts';
+import type { IntelligenceRequest } from '@finora/contracts';
 import { z } from 'zod';
 import type { PreviousTurn } from './intelligence-context.js';
 import { recallAnswer } from './intelligence-recall.js';
@@ -216,36 +216,6 @@ export function dialogueQuestion(
   return undefined;
 }
 
-export function identityAnswer(
-  routing: IntelligenceRouting,
-  locale: IntelligenceRequest['locale'],
-) {
-  const vi = locale === 'vi-VN';
-  const name = (provider: IntelligenceRouting['requestedProvider']) =>
-    provider === 'anthropic' ? 'Claude' : provider === 'openai' ? 'OpenAI' : '';
-  if (routing.effectiveProvider !== 'mock')
-    return vi
-      ? 'Mình là Finora AI. Lượt này dùng ' +
-          name(routing.effectiveProvider) +
-          ' (' +
-          routing.model +
-          ').'
-      : 'I’m Finora AI. This turn used ' +
-          name(routing.effectiveProvider) +
-          ' (' +
-          routing.model +
-          ').';
-  if (routing.fallbackReason)
-    return vi
-      ? 'Mình là Finora AI. Bạn đã chọn ' +
-          name(routing.requestedProvider) +
-          ', và lượt này được xử lý cục bộ.'
-      : 'I’m Finora AI. You selected ' +
-          name(routing.requestedProvider) +
-          ', and this turn ran locally.';
-  return vi ? 'Mình là Finora AI, đang xử lý cục bộ.' : 'I’m Finora AI, running locally.';
-}
-
 const purposes = {
   personal: ['chi tiêu cá nhân', 'personal spending'],
   education: ['học tập', 'education'],
@@ -290,6 +260,10 @@ export function dialogueAnswer(
           ? 'Mình chưa có mục đích vay trong cuộc trò chuyện này.'
           : 'I do not have a loan purpose in this conversation yet.';
     }
+    case 'identity':
+      return vi
+        ? 'Mình là Finora, có thể giúp bạn hiểu khoản vay và ước tính lịch trả nợ.'
+        : 'I’m Finora. I can help explain borrowing and estimate repayments.';
     case 'education':
       if (dialogue.concept) return concepts[dialogue.concept][vi ? 'vi' : 'en'];
       return vi

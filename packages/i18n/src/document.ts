@@ -24,8 +24,7 @@ export const documentStrings = {
     cancelSaveAction: 'Quay lại',
     select: 'Chọn PDF hoặc ảnh',
     sample: 'Dùng đề nghị mẫu',
-    intakeNote:
-      'PDF, JPEG hoặc PNG · tối đa 5 MB mỗi tệp. Tài liệu chỉ được xử lý trên máy chủ Finora, không gửi sang dịch vụ AI bên ngoài.',
+    intakeNote: 'PDF, JPEG hoặc PNG · tối đa 5 MB mỗi tệp.',
     recent: 'Tài liệu của tôi',
     empty: 'Chưa có tài liệu. Thử với đề nghị mẫu hoặc tải lên tệp của bạn.',
     choose: 'Mở bản rà soát',
@@ -65,10 +64,9 @@ export const documentStrings = {
     tooLarge: 'Tệp lớn hơn 5 MB. Chọn bản nhỏ hơn rồi thử lại.',
     manualStatus: 'Nhập thủ công',
     extractedStatus: 'Chờ đối chiếu',
-    manualOcr:
-      'Chưa bật OCR ảnh cục bộ. Đọc ảnh gốc và nhập các giá trị bạn thấy rõ; Finora không đoán chỗ trống.',
-    manualReader: 'Chưa có bộ đọc PDF trên máy chủ. Bạn vẫn có thể đọc bản gốc rồi nhập thông số.',
-    manualImageReader: 'Không có bộ nhận dạng ảnh trên máy chủ. Xem ảnh gốc để nhập thông số.',
+    manualOcr: 'Fin chưa đọc được ảnh này. Bạn có thể nhập điều khoản từ bản gốc.',
+    manualReader: 'Fin chưa đọc được tệp này. Bạn có thể nhập điều khoản từ bản gốc.',
+    manualImageReader: 'Fin chưa đọc được ảnh này. Bạn có thể nhập điều khoản từ bản gốc.',
     noText: 'Không tìm thấy văn bản có thể đọc. Đối chiếu bản gốc và nhập thủ công.',
     ocrReview: 'Văn bản nhận dạng từ ảnh có thể sai. So từng số và ngày với bản gốc.',
     textReview:
@@ -142,10 +140,10 @@ export const documentStrings = {
       conflicting_term: 'Các trang ghi giá trị khác nhau',
       non_monthly_frequency: 'Chu kỳ trả nợ không theo tháng',
     },
-    confidence: { high: 'Đọc trực tiếp', review: 'OCR · cần đối chiếu', none: 'Chưa xác định' },
+    confidence: { high: 'Đọc trực tiếp', review: 'Cần đối chiếu', none: 'Chưa xác định' },
     correctionEdit: 'Sửa và xác nhận điều khoản',
     correctionSave: 'Lưu điều khoản đã đối chiếu',
-    correctionConfirmed: 'Bạn đã xác nhận; không phải trích dẫn OCR',
+    correctionConfirmed: 'Bạn đã xác nhận giá trị này.',
     correctionHint:
       'Ghi rõ đơn vị: VND, %, tháng hoặc ngày. Giá trị này không tự đi vào phép tính.',
     correctionError: 'Không hiểu giá trị hoặc đơn vị. Kiểm tra rồi thử lại.',
@@ -192,8 +190,7 @@ export const documentStrings = {
     cancelSaveAction: 'Go back',
     select: 'Choose a PDF or image',
     sample: 'Use sample offer',
-    intakeNote:
-      'PDF, JPEG or PNG · max. 5 MB per file. Only the Finora server processes the document; no external AI service receives it.',
+    intakeNote: 'PDF, JPEG or PNG · up to 5 MB per file.',
     recent: 'Your documents',
     empty: 'No documents yet. Try a sample offer or choose your own file.',
     choose: 'Open review',
@@ -233,12 +230,9 @@ export const documentStrings = {
     tooLarge: 'This file exceeds 5 MB. Choose a smaller file and try again.',
     manualStatus: 'Manual entry',
     extractedStatus: 'Review needed',
-    manualOcr:
-      'Local image OCR is off. Enter the values you can read in the original; Finora does not guess missing terms.',
-    manualReader:
-      'The local PDF reader is unavailable. Check the original and enter terms manually.',
-    manualImageReader:
-      'The local image reader is unavailable. Check the image and enter terms manually.',
+    manualOcr: 'Fin couldn’t read this image. You can enter the terms from the original.',
+    manualReader: 'Fin couldn’t read this file. You can enter the terms from the original.',
+    manualImageReader: 'Fin couldn’t read this image. You can enter the terms from the original.',
     noText: 'No readable text found. Check the original and enter terms manually.',
     ocrReview: 'Image recognition can be wrong. Compare every number and date with the original.',
     textReview:
@@ -311,10 +305,10 @@ export const documentStrings = {
       conflicting_term: 'Conflicting values across pages',
       non_monthly_frequency: 'Repayment is not monthly',
     },
-    confidence: { high: 'Direct text', review: 'OCR · verify', none: 'Unresolved' },
+    confidence: { high: 'Direct text', review: 'Check against original', none: 'Unresolved' },
     correctionEdit: 'Correct and confirm term',
     correctionSave: 'Save reviewed term',
-    correctionConfirmed: 'Confirmed by you; not an OCR citation',
+    correctionConfirmed: 'You confirmed this value.',
     correctionHint:
       'Include units: VND, %, months or date. This does not enter calculations automatically.',
     correctionError: 'Unrecognized value or unit. Check it and try again.',

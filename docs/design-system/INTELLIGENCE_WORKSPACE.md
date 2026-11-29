@@ -5,7 +5,7 @@ The Intelligence view extends rather than replaces the Product Experience 2.0 as
 ## Implementation choices
 
 - The client validates shared schemas for history and every stream event. Rendering stays within a small finite set of native components: affordability, repayment scenario, published offers, missing information, and notice. There is no generated HTML renderer.
-- Responses have their own provider marker. External routing is offered only if configured on the authenticated server and requires an opt-in for the next question. The default remains local. This UI labels current consent separately from which provider handled a previous turn.
+- The authenticated server's `AI_PROVIDER` setting is the source of truth for every request. The client does not keep a provider preference or consent switch, and the workspace does not show provider badges. Provider selection and processing mode are configured on the server.
 - Calculation and provenance are separate: a scenario names its assumed or saved input, unknown fees remain unknown, and published terms are supplementary to calculated receipts. Outbound source actions expose the actual hostname and permit only user-initiated public HTTPS links.
 - Saving requires an explicit confirmation for a specific persisted scenario. The confirmation tells the user it does not create a real loan or mark a payment. The resulting saved route exposes the existing repayment schedule.
 - Mobile uses the dock insets of the existing workspace, with a bottom sheet for sources and privacy. Desktop uses a side rail outside the reading column. Stream updates keep an anchored reading position unless the user has already scrolled away, and only high-level lifecycle messages are announced to assistive technology.

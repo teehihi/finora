@@ -58,7 +58,7 @@ const income = { ...plan, income: 12_000_000 };
 const budget = { ...income, expenses: 7_000_000, debt: 500_000 };
 const corrected = { ...budget, income: 14_000_000 };
 
-test('Claude explains the previous spending topic without repeating redaction markers', async ({
+test('Claude explains only the predefined topic while Finora adds the local context', async ({
   context,
 }) => {
   test.skip(process.env.FINORA_LIVE_AI_TEST !== '1', 'Requires synthetic live testing');
@@ -141,9 +141,9 @@ for (const provider of ['mock', 'anthropic'] as const) {
     };
     const ask = (prompt: string) => turn(context.request, prompt, options);
     const identity = await ask('bạn là AI bên nào');
-    expect(identity.answer).toMatch(
-      provider === 'anthropic' ? /Finora.*Claude/u : /Finora.*cục bộ/u,
-    );
+    expect(identity.answer).toMatch(/Finora.*khoản vay/u);
+    expect(identity.answer).not.toMatch(/Claude|OpenAI|cục bộ/u);
+    expect(identity.routing?.effectiveProvider).toBe('mock');
     expect(identity.blocks).toEqual([]);
 
     await ask('Tôi muốn vay 20 triệu để sửa xe.');
@@ -215,15 +215,16 @@ for (const mode of ['local', 'live'] as const) {
           await page.goto('/assistant?conversationId=' + conversationId);
           await page.reload();
           await expect(page.getByText(cases[6].prompt, { exact: true })).toBeVisible();
-          if (live)
-            await expect(page.getByRole('button', { name: 'Gửi tới Claude' })).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Gửi tới Claude' })).toHaveCount(0);
           await page.screenshot({ path: info.outputPath('reopened.png'), animations: 'disabled' });
         }
-        const effective = index === 4 || index === 5 ? 'mock' : selected;
+        const selectedForTurn = index === 4 || index === 5 ? 'mock' : selected;
+        const effective = 'answer' in item ? 'mock' : selectedForTurn;
         const result = await turn(context.request, item.prompt, {
           conversationId,
           requestedProvider: 'provider' in item ? item.provider : undefined,
-          externalConsent: effective !== 'mock',
+          externalConsent: selectedForTurn !== 'mock',
         });
         const row = await db.intelligenceTurn.findFirstOrThrow({
           where: { requestId: result.requestId },
@@ -242,7 +243,7 @@ for (const mode of ['local', 'live'] as const) {
           }),
         );
         expect(result.routing).toMatchObject({
-          requestedProvider: effective,
+          requestedProvider: selectedForTurn,
           effectiveProvider: effective,
           fallbackReason: null,
         });
@@ -264,7 +265,7 @@ for (const mode of ['local', 'live'] as const) {
       }
       const otherThread = await turn(context.request, 'Lúc nãy tôi muốn vay bao nhiêu tiền?', {
         conversationId: randomUUID(),
-        requestedProvider: 'mock',
+        externalConsent: false,
       });
       expect(otherThread.answer).not.toContain('20.000.000');
       const other = await context.browser()!.newContext();
@@ -289,7 +290,7 @@ for (const mode of ['local', 'live'] as const) {
   });
 }
 
-test('ten consecutive real Claude requests keep the selected provider and execute an engine schedule', async ({
+test('server-selected Claude handles eligible requests while private recalls and summaries stay local', async ({
   context,
 }) => {
   test.skip(process.env.FINORA_LIVE_AI_TEST !== '1', 'Requires consented synthetic live testing');
@@ -318,9 +319,18 @@ test('ten consecutive real Claude requests keep the selected provider and execut
     console.info('AI_CORE_STREAK', JSON.stringify({ turn: index + 1, routing: result.routing }));
     results.push(result);
   }
-  expect(results.map(({ routing }) => routing?.effectiveProvider)).toEqual(
-    Array(10).fill('anthropic'),
-  );
+  expect(results.map(({ routing }) => routing?.effectiveProvider)).toEqual([
+    'anthropic',
+    'anthropic',
+    'anthropic',
+    'anthropic',
+    'mock',
+    'mock',
+    'mock',
+    'anthropic',
+    'anthropic',
+    'mock',
+  ]);
   expect(results.map(({ routing }) => routing?.requestedProvider)).toEqual(
     Array(10).fill('anthropic'),
   );
@@ -333,9 +343,10 @@ test('ten consecutive real Claude requests keep the selected provider and execut
   expect(scenario.fee).toBeNull();
   const noConsent = await turn(context.request, 'Thu nhập của tôi là bao nhiêu?', {
     conversationId,
+    externalConsent: false,
   });
   expect(noConsent.routing).toMatchObject({
-    requestedProvider: 'anthropic',
+    requestedProvider: 'mock',
     effectiveProvider: 'mock',
     consent: false,
   });
@@ -422,7 +433,7 @@ test('a provider HTTP failure falls back while preserving Claude for live recove
     });
     expect(recovered.routing).toMatchObject({
       requestedProvider: 'anthropic',
-      effectiveProvider: 'anthropic',
+      effectiveProvider: 'mock',
       fallbackReason: null,
     });
     expect(recovered.answer).toMatch(/20\.000\.000.*sửa xe/u);
@@ -434,5 +445,117 @@ test('a provider HTTP failure falls back while preserving Claude for live recove
     subprocess.kill();
     gateway.closeAllConnections();
     gateway.close();
+  }
+});
+
+test('gateway receives real engine figures without identity and invented figures fall back', async ({
+  context,
+}) => {
+  config({ path: 'apps/api/.env', quiet: true });
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(
+    new URL(process.env.DATABASE_URL!).hostname,
+  );
+  const observed: string[] = [];
+  const gateway = createServer(async (request, response) => {
+    if (request.url !== '/v1/messages') return response.writeHead(404).end();
+    const chunks: Buffer[] = [];
+    for await (const part of request) chunks.push(Buffer.from(part));
+    const body = JSON.parse(Buffer.concat(chunks).toString());
+    observed.push(JSON.stringify(body.messages));
+    const suppliedFact = 'Sau khoản trả giả định, dòng tiền còn 1.000.000 ₫/tháng.';
+    const text =
+      observed.length === 1
+        ? suppliedFact + '\nKhoản dự phòng khá mỏng nếu thu nhập giảm.'
+        : 'Tiền còn lại là 99.123.456 ₫ mỗi tháng.';
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        type: 'message',
+        id: 'msg_grounding_fixture',
+        role: 'assistant',
+        model: 'claude-sonnet-4-6',
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+        content: [{ type: 'text', text }],
+      }),
+    );
+  });
+  const bind = async (server: ReturnType<typeof createServer>) => {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return (server.address() as AddressInfo).port;
+  };
+  const gatewayPort = await bind(gateway);
+  const probe = createServer();
+  const apiPort = await bind(probe);
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  const base = 'http://localhost:' + apiPort;
+  const subprocess = spawn(process.execPath, ['dist/main.js'], {
+    cwd: 'apps/api',
+    env: {
+      ...process.env,
+      PORT: String(apiPort),
+      HOST: '127.0.0.1',
+      BETTER_AUTH_URL: base,
+      AI_PROVIDER: 'anthropic',
+      ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + gatewayPort,
+      ANTHROPIC_AUTH_TOKEN: 'synthetic-grounding-fixture',
+      ANTHROPIC_MODEL: 'claude-sonnet-4-6',
+      ANTHROPIC_RETRY_COUNT: '0',
+    },
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  try {
+    await expect
+      .poll(
+        async () => {
+          try {
+            return (await fetch(base + '/health')).status;
+          } catch {
+            return 0;
+          }
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(200);
+    await account(context.request);
+    const prompt =
+      'Tên Private Name, CCCD 012345678901, private@example.test. Thu nhập 15 triệu, chi phí 10 triệu, đang trả nợ 0 đồng. Khoản trả 4 triệu. Nếu thu nhập giảm 20% thì sao?';
+    // Deliberately claim the wrong provider; only the configured server gateway may receive data.
+    const opts = {
+      requestedProvider: 'openai' as const,
+      externalConsent: true,
+      conversationId: randomUUID(),
+    };
+    const grounded = await turn(context.request, prompt, opts, base + '/api/intelligence');
+    const fallback = await turn(context.request, prompt, opts, base + '/api/intelligence');
+    expect(observed).toHaveLength(2);
+    for (const payload of observed) {
+      expect(payload).toContain('4000000');
+      expect(payload).toContain('1000000');
+      expect(payload).toContain('-2000000');
+      expect(payload).not.toMatch(/Private Name|012345678901|private@example.test/);
+    }
+    expect(grounded.routing?.requestedProvider).toBe('anthropic');
+    expect(grounded.routing?.effectiveProvider).toBe('anthropic');
+    expect(grounded.answer).toContain('1.000.000 ₫/tháng');
+    expect(fallback.routing).toMatchObject({
+      effectiveProvider: 'mock',
+      fallbackReason: 'invalid_response',
+    });
+    expect(fallback.answer).not.toContain('99.123.456');
+    expect(fallback.blocks).toEqual(grounded.blocks);
+    const localRecall = await turn(
+      context.request,
+      'Thu nhập của tôi là bao nhiêu?',
+      opts,
+      base + '/api/intelligence',
+    );
+    expect(localRecall.answer).toContain('15.000.000');
+    expect(localRecall.routing?.effectiveProvider).toBe('mock');
+    expect(observed).toHaveLength(2);
+  } finally {
+    subprocess.kill();
+    await new Promise<void>((resolve) => gateway.close(() => resolve()));
   }
 });
