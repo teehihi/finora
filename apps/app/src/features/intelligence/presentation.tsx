@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
-import { Image, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Image, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { ArrowUpRight, ChevronRight, Globe2, ShieldCheck, Sparkles } from 'lucide-react-native';
 import { useId } from 'react';
 import { tokens } from '@finora/design-tokens';
 import { SignatureSweep } from '../../components/signature';
-import { Action, Heading, Text, useDesign } from '@finora/ui';
+import { Action, Heading, Text, useDesign, useReducedMotion } from '@finora/ui';
 import fin from '../../../assets/brand/fin-assistant.png';
 
 export function FinAvatar({ large = false }: { large?: boolean }) {
@@ -28,6 +28,82 @@ export function FinAvatar({ large = false }: { large?: boolean }) {
         resizeMode="contain"
         style={{ width: size - 4, height: size - 4 }}
       />
+    </View>
+  );
+}
+
+export function FinTypingIndicator() {
+  const { t, colors: c } = useDesign();
+  const reduceMotion = useReducedMotion();
+  const dots = useRef([
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+  ]).current;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const animation = Animated.loop(
+      Animated.stagger(
+        130,
+        dots.map((dot) =>
+          Animated.sequence([
+            Animated.timing(dot, {
+              toValue: 1,
+              duration: 190,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+            Animated.timing(dot, {
+              toValue: 0,
+              duration: 190,
+              easing: Easing.in(Easing.quad),
+              useNativeDriver: true,
+            }),
+          ]),
+        ),
+      ),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [dots, reduceMotion]);
+
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={t('assistantPreparing')}
+      accessibilityLiveRegion="polite"
+      style={{
+        alignSelf: 'flex-start',
+        minWidth: 58,
+        minHeight: 38,
+        paddingHorizontal: 15,
+        borderRadius: 20,
+        backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 5,
+      }}
+    >
+      {dots.map((dot, index) => (
+        <Animated.View
+          key={index}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: c.primary,
+            opacity: dot.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
+            transform: [
+              { translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) },
+            ],
+          }}
+        />
+      ))}
     </View>
   );
 }

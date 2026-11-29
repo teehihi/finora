@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   Platform,
   ScrollView,
   TextInput,
@@ -32,7 +31,7 @@ import { Action, BottomSheet, Heading, SourceAttribution, Text, useDesign } from
 import { Data, useWorkspaceDockInset } from '../../components/layout';
 import { api, auth } from '../../services/client';
 import { requestId } from '../../services/request-id';
-import { FinancePrompt, FinAvatar, FinIntro, ModeMark } from './presentation';
+import { FinancePrompt, FinAvatar, FinIntro, FinTypingIndicator, ModeMark } from './presentation';
 
 type PendingTurn = {
   request: ChatRequest;
@@ -293,15 +292,7 @@ function AssistantWorkspace({ uid, simulationId }: { uid: string; simulationId?:
             <View style={{ gap: 10 }}>
               <TurnContent prompt={visibleTurn.request.prompt} answer={visibleTurn.answer} />
               {visibleTurn.state === 'sending' && !visibleTurn.answer ? (
-                <View
-                  accessibilityLiveRegion="polite"
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                >
-                  <ActivityIndicator size="small" color={c.primary} />
-                  <Text small muted>
-                    {t('assistantPreparing')}
-                  </Text>
-                </View>
+                <FinTypingIndicator />
               ) : null}
               {visibleTurn.state === 'failed' || visibleTurn.state === 'stopped' ? (
                 <View style={{ alignItems: 'flex-start' }}>

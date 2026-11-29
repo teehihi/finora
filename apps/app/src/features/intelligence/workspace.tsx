@@ -14,7 +14,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   BackHandler,
@@ -72,7 +71,7 @@ import {
 } from './fin-tab-picker';
 import { useFinPreviousPeer, useFinPromptDraft, useFinSwipeNavigation } from './prompt-session';
 import { AnalysisBlocks } from './blocks';
-import { FinancePrompt, FinAvatar } from './presentation';
+import { FinancePrompt, FinAvatar, FinTypingIndicator } from './presentation';
 import { chooseDraftPrompt, chooseSimulationId } from './model';
 import {
   clearIntelligenceHistory,
@@ -94,12 +93,6 @@ const finInputFont = {
 } as const;
 
 type ProgressStage = Extract<IntelligenceEvent, { type: 'progress' }>['stage'];
-const progressLabel = {
-  provider: 'intelligenceProgressProvider',
-  profile: 'intelligenceProgressProfile',
-  catalog: 'intelligenceProgressCatalog',
-  calculation: 'intelligenceProgressCalculation',
-} as const;
 type Draft = {
   request: IntelligenceRequest;
   progress?: ProgressStage;
@@ -865,24 +858,7 @@ function Desk({
                   followUp={current.stage === 'done' && !prompt.trim() ? fill : undefined}
                 />
                 {current.stage === 'sending' && !current.blocks.length ? (
-                  <View
-                    style={{
-                      alignSelf: 'flex-start',
-                      borderRadius: 16,
-                      padding: 10,
-                      backgroundColor: c.secondary,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
-                    <ActivityIndicator size="small" color={c.primary} />
-                    <Text small muted>
-                      {current.progress
-                        ? t(progressLabel[current.progress])
-                        : t('intelligenceWorking')}
-                    </Text>
-                  </View>
+                  <FinTypingIndicator />
                 ) : null}
                 {current.stage === 'stopped' || current.stage === 'failed' ? (
                   <View style={{ alignItems: 'flex-start' }}>
