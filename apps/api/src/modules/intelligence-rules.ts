@@ -27,6 +27,15 @@ export function isGreeting(value: string) {
     normalized,
   );
 }
+export function isIdentityQuestion(value: string) {
+  const normalized = normalizeVn(value)
+    .trim()
+    .replace(/[!?.,]+$/u, '')
+    .trim();
+  return /^(?:ban la ai|ai ben nao|ban la ai ben nao|ai cua finora|who are you|which ai are you|what ai are you|what company are you from)$/u.test(
+    normalized,
+  );
+}
 const amountPattern =
   '((?:[0-9]{1,3}(?:[.,][0-9]{3}){1,3}|[0-9]+(?:[.,][0-9]+)?))\\s*(trieu|tr\\b|cu\\b|million\\b|nghin|ngan|k\\b|thousand\\b|ty\\b|billion\\b)?';
 function parseNumber(raw: string, unit?: string): number | undefined {

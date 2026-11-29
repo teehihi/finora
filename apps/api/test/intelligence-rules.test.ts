@@ -3,6 +3,7 @@ import {
   buildProfile,
   interpret,
   isGreeting,
+  isIdentityQuestion,
   priorScenario,
   redactExternalPrompt,
   scenarioInput,
@@ -22,6 +23,13 @@ describe('private deterministic intelligence', () => {
     expect(isGreeting('Hello')).toBe(true);
     expect(isGreeting('Xin chào bạn!')).toBe(true);
     expect(isGreeting('Hi, can you compare loan terms?')).toBe(false);
+  });
+
+  it('recognizes questions about the assistant identity for a useful local answer', () => {
+    expect(isIdentityQuestion('Bạn là AI bên nào?')).toBe(true);
+    expect(isIdentityQuestion('Bạn là ai')).toBe(true);
+    expect(isIdentityQuestion('Who are you?')).toBe(true);
+    expect(isIdentityQuestion('Lãi suất tính thế nào?')).toBe(false);
   });
 
   it('distinguishes a failed live provider from a deliberately local turn', () => {
