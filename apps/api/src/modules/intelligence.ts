@@ -45,7 +45,6 @@ import { repaymentMonitor, type SavedPreparationSummary } from './repayment-moni
 import {
   buildProfile,
   interpret,
-  isIdentityQuestion,
   isGreeting,
   needsExternalTools,
   nextConversationFields,
@@ -300,7 +299,11 @@ async function classify(
   evaluate: () => Promise<{ blocks: IntelligenceBlock[] }>,
 ) {
   const choice = routing.requestedProvider;
-  if (!routing.consent || choice === 'mock') return null;
+  if (
+    !routing.consent ||
+    choice === 'mock'
+  )
+    return null;
   const phase = providers[choice];
   if (!phase) {
     routing.fallbackReason = 'unconfigured';
@@ -762,15 +765,6 @@ async function renderAnalysis(
     /\b(?:kha nang chi tra|kha nang tra no|affordability|afford|repayment capacity)\b/u.test(
       normalizeVn(input.prompt),
     );
-  if (!document && !isSummaryRequest && isIdentityQuestion(input.prompt))
-    return {
-      answer: say(
-        'Mình là Finora AI, trợ lý của Finora. Mình giúp giải đáp về khoản vay, cách tính lãi, phí và kỳ hạn; mình không phải ngân hàng hay bên cho vay.',
-        'I’m Finora AI, Finora’s assistant. I can explain loans, interest, fees, and repayment terms; I’m not a bank or lender.',
-      ),
-      blocks: [],
-      context: undefined,
-    };
   const generalDefinition =
     !document &&
     /\b(?:la gi|nghia la gi|what (?:is|does)|giai thich|explain)\b/u.test(question) &&
