@@ -576,10 +576,10 @@ const copy = {
     'What borrowing decision are you considering?',
   ],
   intelligenceDataHint: [
-    'Nhà cung cấp AI theo cấu hình máy chủ. Nếu dùng AI bên ngoài, Finora gửi chủ đề và số liệu tài chính cần để giải thích kết quả, không gửi nguyên câu chat, hồ sơ, lịch sử hay tài liệu.',
-    'The AI provider follows server configuration. If enabled, it receives the topic and financial figures needed to explain results, not the original message, full profile, history or documents.',
+    'Khi dùng dịch vụ AI bên ngoài, Fin chỉ gửi số liệu cần để giải thích khoản vay, như lãi suất và số tiền trả mỗi tháng. Fin không gửi tên, số CCCD, nguyên văn tin nhắn hay tài liệu bạn tải lên.',
+    'When using an external AI service, Fin shares only the figures needed to explain your loan, such as your interest rate and monthly payment. Fin does not share your name, ID number, original messages or uploaded documents.',
   ],
-  intelligencePrivacy: ['Dữ liệu và chế độ xử lý', 'Data and processing mode'],
+  intelligencePrivacy: ['Dữ liệu của bạn', 'Your data'],
   intelligenceWorking: [
     'Đang kiểm tra dữ liệu và tính toán…',
     'Checking data and running calculations…',
