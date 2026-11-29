@@ -47,16 +47,26 @@ test('analyze verified assumptions, explicitly save, and revisit the repayment s
   const composer = page.getByLabel('Bạn đang cân nhắc khoản vay nào?');
   await expect(composer).toHaveValue(question);
   expect(await (await context.request.get(api + '/api/intelligence/history')).json()).toEqual([]);
+  await composer.fill('Hello');
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText(/Chào bạn!/)).toBeVisible();
+  await expect(page.getByText('Điểm cần lưu ý', { exact: true })).toHaveCount(0);
+  await composer.fill(question);
   await page.evaluate(() => {
     const state = window as typeof window & { __finoraProgress?: boolean };
     state.__finoraProgress = false;
     const observer = new MutationObserver(() => {
-      if (document.body.textContent?.includes('Đang tra cứu khoản vay công bố…')) {
+      if (document.querySelector('[aria-label="Đang tra cứu khoản vay công bố…"]')) {
         state.__finoraProgress = true;
         observer.disconnect();
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-label'],
+    });
   });
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   if (captures) await page.screenshot({ path: info.outputPath('intelligence-progress-390.png') });

@@ -18,6 +18,15 @@ export const normalizeVn = (value: string) =>
     .toLowerCase()
     .replace(/đ/g, 'd')
     .replace(/−/g, '-');
+export function isGreeting(value: string) {
+  const normalized = normalizeVn(value)
+    .trim()
+    .replace(/[!?.,]+$/u, '')
+    .trim();
+  return /^(?:(?:xin )?chao(?: ban| fin)?|hello|hi|hey|good (?:morning|afternoon|evening))$/u.test(
+    normalized,
+  );
+}
 const amountPattern =
   '((?:[0-9]{1,3}(?:[.,][0-9]{3}){1,3}|[0-9]+(?:[.,][0-9]+)?))\\s*(trieu|tr\\b|cu\\b|million\\b|nghin|ngan|k\\b|thousand\\b|ty\\b|billion\\b)?';
 function parseNumber(raw: string, unit?: string): number | undefined {

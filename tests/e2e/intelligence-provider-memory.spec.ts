@@ -58,6 +58,72 @@ const income = { ...plan, income: 12_000_000 };
 const budget = { ...income, expenses: 7_000_000, debt: 500_000 };
 const corrected = { ...budget, income: 14_000_000 };
 
+test('Claude explains the previous spending topic without repeating redaction markers', async ({
+  context,
+}) => {
+  test.skip(process.env.FINORA_LIVE_AI_TEST !== '1', 'Requires synthetic live testing');
+  await account(context.request);
+  const options = {
+    conversationId: randomUUID(),
+    requestedProvider: 'anthropic' as const,
+    externalConsent: true,
+  };
+  const ask = (prompt: string) => turn(context.request, prompt, options);
+  const spent = await ask('Chi tiêu 7 triệu mỗi tháng có hợp lý không?');
+  const followUp = await ask('giải thích');
+  const both = await ask(
+    'Bạn muốn mình giải thích theo hướng lập ngân sách hay kiểm tra mức chi tiêu hợp lý?',
+  );
+  for (const result of [spent, followUp, both]) {
+    expect(result.routing?.effectiveProvider).toBe('anthropic');
+    expect(result.answer).not.toMatch(/\[(?:value|email|link|personal number)\]/iu);
+    expect(result.answer).toMatch(/chi tiêu|chi phí|ngân sách/iu);
+  }
+  expect(followUp.answer).toMatch(/thu nhập/iu);
+  for (const result of [spent, followUp]) expect(result.answer).toContain('7.000.000');
+  expect(both.answer).toMatch(/lập ngân sách/iu);
+  expect(both.answer).toMatch(/chi tiêu/iu);
+});
+
+for (const provider of ['mock', 'anthropic'] as const) {
+  test(`natural questions stay on topic (${provider})`, async ({ context }) => {
+    test.skip(
+      provider === 'anthropic' && process.env.FINORA_LIVE_AI_TEST !== '1',
+      'Requires synthetic live testing',
+    );
+    await account(context.request);
+    const options = {
+      conversationId: randomUUID(),
+      requestedProvider: provider,
+      externalConsent: provider === 'anthropic',
+    };
+    const ask = (prompt: string) => turn(context.request, prompt, options);
+    const identity = await ask('bạn là AI bên nào');
+    expect(identity.answer).toMatch(
+      provider === 'anthropic' ? /Finora.*Claude/u : /Finora.*cục bộ/u,
+    );
+    expect(identity.blocks).toEqual([]);
+
+    await ask('Tôi muốn vay 20 triệu để sửa xe.');
+    const loan = await ask('Còn khoản đó thì sao?');
+    expect(loan.answer).toMatch(/20\.000\.000.*sửa xe/u);
+    const purpose = await ask('Mục đích vay lúc nãy là gì?');
+    expect(purpose.answer).toMatch(/sửa xe/u);
+    expect(purpose.blocks).toEqual([]);
+
+    const topic = await ask('DTI là gì?');
+    expect(topic.answer).toMatch(/nợ.*thu nhập/isu);
+    expect(topic.routing?.effectiveProvider).toBe(provider);
+    const followUp = await ask('Cái đó có ý nghĩa gì?');
+    expect(followUp.answer).toMatch(/nợ.*thu nhập/isu);
+    expect(followUp.blocks).toEqual([]);
+    const recall = await ask('Lúc nãy tôi muốn vay bao nhiêu tiền?');
+    expect(recall.answer).toMatch(/20\.000\.000.*sửa xe/u);
+    const recap = await ask('Lúc nãy tôi đã nói gì?');
+    expect(recap.answer).toMatch(/20\.000\.000.*sửa xe/u);
+  });
+}
+
 for (const mode of ['local', 'live'] as const) {
   test(`provider memory and historical recall (${mode})`, async ({ context, page }, info) => {
     const live = mode === 'live';

@@ -34,7 +34,7 @@ export function recallQuestion(prompt: string) {
 }
 
 export const asksForSummary = (prompt: string) =>
-  /\b(?:tong hop (?:ho so|toan bo thong tin|thong tin cua toi)|tom tat (?:ho so|thong tin)|summari[sz]e (?:my|all|the financial))\b/u.test(
+  /\b(?:tong hop (?:ho so|toan bo thong tin|thong tin cua toi)|tom tat (?:ho so|thong tin)|summari[sz]e (?:my|all|the financial)|luc nay toi (?:da )?(?:noi|cung cap) (?:gi|nhung gi)|what (?:did i share|have i told you) (?:so far|about my finances))\b/u.test(
     normalizeVn(prompt),
   );
 

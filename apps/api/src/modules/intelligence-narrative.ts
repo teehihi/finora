@@ -45,15 +45,26 @@ export function evidenceFromAnalysis(
   });
 }
 
-export function validateNarrative(value: string, evidence: readonly NarrativeEvidence[] = []) {
+export function validateNarrative(
+  value: string,
+  evidence: readonly NarrativeEvidence[] = [],
+  mode: 'analysis' | 'education' = 'analysis',
+) {
   const text = value.trim();
   const reject = (reason: Rejection) => ({ text: null, reason });
-  if (!text || text.length > 350 || /https?:\/\/|www\./iu.test(text)) return reject('format');
+  if (!text || text.length > (mode === 'education' ? 850 : 350) || /https?:\/\/|www\./iu.test(text))
+    return reject('format');
+  if (/\[\s*(?:value|email|link|personal number)\s*\]/iu.test(text)) return reject('format');
   const normalized = normalizeVn(text);
   if (
-    /\b(?:eligible|qualify|approved|guarantee|should borrow|apply now|api key|secret|system prompt|duoc duyet|du dieu kien|chac chan|bao dam|nen vay|dang ky ngay|da chuyen tien|da danh dau|da luu|(?:i|we) (?:paid|saved|transferred))\b/u.test(
+    /\b(?:eligible|qualify|approved|should borrow|apply now|api key|secret|system prompt|duoc duyet|du dieu kien|nen vay|dang ky ngay|da chuyen tien|da danh dau|da luu|(?:i|we) (?:paid|saved|transferred))\b/u.test(
       normalized,
-    )
+    ) ||
+    (mode === 'analysis'
+      ? /\b(?:guarantee|chac chan|bao dam)\b/u.test(normalized)
+      : /\b(?:guarantee(?:d|s)? (?:loan|credit|a rate|an offer|you (?:can|will) (?:get|receive))|(?:chac chan|bao dam) (?:ban )?(?:vay duoc|duoc vay|co khoan vay|lai suat))\b/u.test(
+          normalized,
+        ))
   )
     return reject('approval_or_action');
   if (
@@ -69,8 +80,24 @@ export function validateNarrative(value: string, evidence: readonly NarrativeEvi
     )
   )
     return { text, reason: null };
-  if (/\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd|dong)\b/u.test(normalized))
+  if (
+    /\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd)\b|\b(?:khong|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi|tram)\s+dong\b/u.test(
+      normalized,
+    )
+  )
     return reject('unverified_amount');
+  if (mode === 'education') {
+    if (
+      /\b(?:no fees?|fee.free|free of charge|zero (?:interest|fees?)|mien phi|khong (?:co|mat|thu|tinh) phi|phi bang khong|khong lai|du kha nang|you can afford|always (?:lower|cheaper)|luon re hon)\b/u.test(
+        normalized,
+      ) ||
+      /\b(?:your (?:loan|rate|fees?|income|debt|payments?) (?:is|are|will|has|have)|(?:lai suat|thu nhap|phi|khoan vay|no|ky tra) cua ban (?:la|se|da|duoc|khong|co))\b/u.test(
+        normalized,
+      )
+    )
+      return reject('unverified_terms');
+    return { text, reason: null };
+  }
   if (
     /\b(?:lai|interest|rates?|fees?|phi|free|mien phi|afford(?:able|ability)?|du kha nang|payment|repayments?|tra no|ngan hang|lender|no debt|khong no)\b/u.test(
       normalized,

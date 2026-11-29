@@ -15,7 +15,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   BackHandler,
@@ -77,7 +76,7 @@ import {
 } from './fin-tab-picker';
 import { useFinPreviousPeer, useFinPromptDraft, useFinSwipeNavigation } from './prompt-session';
 import { AnalysisBlocks } from './blocks';
-import { FinancePrompt, FinAvatar, ModeMark } from './presentation';
+import { FinancePrompt, FinAvatar, FinTypingIndicator, ModeMark } from './presentation';
 import { chooseDraftPrompt, chooseSimulationId } from './model';
 import {
   clearIntelligenceHistory,
@@ -861,6 +860,13 @@ function Desk({
                 </View>
               </View>
             ) : null}
+            {status.isError ? (
+              <Action label={t('retry')} onPress={() => void status.refetch()}>
+                <Text role="alert" small muted>
+                  {t('error')}
+                </Text>
+              </Action>
+            ) : null}
             {!history.data && history.isError ? (
               <Action label={t('retry')} onPress={() => void history.refetch()}>
                 <Text role="alert" small muted>
@@ -912,24 +918,13 @@ function Desk({
                   followUp={current.stage === 'done' && !prompt.trim() ? fill : undefined}
                 />
                 {current.stage === 'sending' && !current.blocks.length ? (
-                  <View
-                    style={{
-                      alignSelf: 'flex-start',
-                      borderRadius: 16,
-                      padding: 10,
-                      backgroundColor: c.secondary,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
-                    <ActivityIndicator size="small" color={c.primary} />
-                    <Text small muted>
-                      {current.progress
+                  <FinTypingIndicator
+                    label={
+                      current.progress
                         ? t(progressLabel[current.progress])
-                        : t('intelligenceWorking')}
-                    </Text>
-                  </View>
+                        : t('intelligenceWorking')
+                    }
+                  />
                 ) : null}
                 {current.stage === 'stopped' || current.stage === 'failed' ? (
                   <View style={{ alignItems: 'flex-start' }}>

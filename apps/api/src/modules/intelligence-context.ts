@@ -9,6 +9,7 @@ import {
   type LoanInput,
 } from '@finora/contracts';
 import { interpret, normalizeVn, snapshotOf, type Intent } from './intelligence-rules.js';
+import { asksForSummary } from './intelligence-recall.js';
 
 const amount = z.number().int().nonnegative().max(1_000_000_000_000);
 const term = z.number().int().min(1).max(360);
@@ -60,12 +61,24 @@ const analysisRecord = z.object({
 });
 const envelope = analysisRecord.extend({ context: contextSchema.optional() });
 
-export type PreviousTurn = { blocks: unknown; prompt: string; simulationId: string | null };
+export type PreviousTurn = {
+  blocks: unknown;
+  prompt: string;
+  answer?: string;
+  simulationId: string | null;
+};
+
+const internalFallbackNotices = new Set([
+  'AI bên ngoài không hoàn tất yêu cầu này. Finora đã xử lý bằng chế độ cục bộ.',
+  'External AI did not complete this request. Finora handled it locally.',
+]);
 
 export function analysisBlocks(value: unknown): IntelligenceBlock[] {
   const parsed = analysisRecord.safeParse(value);
-  if (parsed.success) return parsed.data.blocks;
-  return intelligenceBlocksSchema.parse(value);
+  const blocks = parsed.success ? parsed.data.blocks : intelligenceBlocksSchema.parse(value);
+  return blocks.filter(
+    (block) => block.kind !== 'notice' || !internalFallbackNotices.has(block.message),
+  );
 }
 
 export function persistedAnalysis(
@@ -175,6 +188,7 @@ export function continueIntent(
     /\b(?:chi phi|tien lai|tong tien|tra it|cost|interest|cheaper)\b/.test(normalized);
   const explicitFollow =
     asksComparison ||
+    asksForSummary(prompt) ||
     /\b(?:tong hop|tom tat|summari[sz]e|kha nang chi tra|kha nang tra no|co the tra|repayment capacity|can i afford)\b/u.test(
       normalized,
     ) ||

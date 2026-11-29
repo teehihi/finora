@@ -42,9 +42,11 @@ Finora does not approve loans, apply on the user's behalf, or initiate payments.
   operations, including bounded parallel proposals. It receives only the redacted current question following explicit
   per-request consent. No database profile, uploaded documents, previous turns,
   email, phone, private URL, tokens or user ID are sent. It receives a coarse tool
-  completion acknowledgement, not private numerical output. A short qualitative
-  model sentence may appear above the local explanation after a server guard excludes
-  numbers, rates, links and eligibility claims. It is never used as calculation input.
+  completion acknowledgement, not private numerical output. For general questions,
+  the provider answers the current question directly. The server validates that
+  text before showing it and uses a local explanation or clarification if it
+  cannot use the answer. Financial figures, lender terms and eligibility remain
+  grounded in typed server results. Provider wording is never used as calculation input.
   The server re-validates every selection and renders typed, deterministic blocks.
 - Server SSE emits provider metadata, readable chunks, verified blocks and the
   persisted turn ID. Client retries use the same request ID. A bounded per-account
@@ -106,6 +108,16 @@ values remain marked as such; a user-stated number is not independently verified
 The local response acknowledges new facts and can summarize retained facts. With
 per-request consent and a configured external provider, the header opens the
 privacy control; a provider failure is labeled as a local fallback.
+
+“Bạn là AI bên nào?” describes Finora and the provider that handled the current
+turn. Follow-ups such as “Còn khoản đó thì sao?” and “Mục đích vay lúc nãy là gì?”
+read the authorized loan context. An explanation like “DTI là gì?” can be
+followed by “Cái đó có ý nghĩa gì?” or “Giải thích”. Finora resolves the topic locally
+from the recent conversation. With consent, Claude can receive a predefined general
+question about the resolved topic such as spending or budgeting. The question contains
+no messages, financial values or other account details from the history. If the topic
+is unclear, Finora asks what the user meant. For private recalls such as the current
+loan amount, the external provider receives only a generic task label.
 
 The comparison uses the same principal, nominal rate, method and fee assumption.
 Unknown fees stay unknown. The highlighted cash-flow value subtracts the highest
