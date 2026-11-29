@@ -83,6 +83,48 @@ test('Claude explains the previous spending topic without repeating redaction ma
   for (const result of [spent, followUp]) expect(result.answer).toContain('7.000.000');
   expect(both.answer).toMatch(/lập ngân sách/iu);
   expect(both.answer).toMatch(/chi tiêu/iu);
+  const chosen = await ask('chọn hướng thứ nhất');
+  const example = await ask('cho ví dụ dễ hiểu');
+  for (const result of [chosen, example]) {
+    expect(result.routing?.effectiveProvider).toBe('anthropic');
+    expect(result.answer).toMatch(/ngân sách|tiền lương|thu nhập|chi phí/iu);
+    expect(result.answer).not.toContain('7.000.000');
+  }
+});
+
+test('short amounts resolve only when the conversation identifies one matching field', async ({
+  context,
+}) => {
+  await account(context.request);
+  const options = { conversationId: randomUUID(), requestedProvider: 'mock' as const };
+  const ask = (prompt: string) => turn(context.request, prompt, options);
+  await ask('Tôi muốn vay 20 triệu để sửa xe.');
+  const ambiguous = await ask('12 triệu');
+  expect(ambiguous.answer).toMatch(/thu nhập tháng hay chi phí thiết yếu/u);
+  expect(ambiguous.blocks).toContainEqual(
+    expect.objectContaining({
+      kind: 'missing',
+      fields: ['income', 'expenses'],
+    }),
+  );
+  const incomeReply = await ask('thu nhập');
+  expect(incomeReply.answer).toMatch(/thu nhập 12\.000\.000/u);
+  await ask('Chi phí sinh hoạt 7 triệu mỗi tháng.');
+  const debtReply = await ask('0');
+  expect(debtReply.blocks).toContainEqual(
+    expect.objectContaining({
+      kind: 'affordability',
+      income: 12_000_000,
+      expenses: 7_000_000,
+      debt: 0,
+      cashFlow: 5_000_000,
+    }),
+  );
+  await ask('Đổi thu nhập thành 14 triệu mỗi tháng.');
+  const original = await ask('Thu nhập ban đầu của tôi là bao nhiêu?');
+  expect(original.answer).toContain('12.000.000');
+  const current = await ask('Thu nhập của tôi là bao nhiêu?');
+  expect(current.answer).toContain('14.000.000');
 });
 
 for (const provider of ['mock', 'anthropic'] as const) {

@@ -119,6 +119,14 @@ no messages, financial values or other account details from the history. If the 
 is unclear, Finora asks what the user meant. For private recalls such as the current
 loan amount, the external provider receives only a generic task label.
 
+Finora also stores the resolved topic in the conversation turn. A short choice
+such as “chọn hướng thứ nhất” can select a recently offered approach, and
+“cho ví dụ dễ hiểu” keeps that topic. Claude receives a predefined educational
+question and the requested explanation style. A bare financial value is bound
+only when the preceding question identifies one compatible field. If several
+fields fit, Finora asks the user to label the value before applying it. This
+interpretation stays in the private conversation, including for historical recall.
+
 The comparison uses the same principal, nominal rate, method and fee assumption.
 Unknown fees stay unknown. The highlighted cash-flow value subtracts the highest
 regular installment, not contractual one-off fees, and does not determine approval.

@@ -1,7 +1,8 @@
 import type { IntelligenceRequest, IntelligenceRouting } from '@finora/contracts';
+import { z } from 'zod';
 import type { PreviousTurn } from './intelligence-context.js';
 import { recallAnswer } from './intelligence-recall.js';
-import { normalizeVn, type Intent } from './intelligence-rules.js';
+import { isGreeting, normalizeVn, type Intent } from './intelligence-rules.js';
 
 const concepts = {
   budgetChoices: {
@@ -59,16 +60,17 @@ const concepts = {
   },
 } as const;
 type Concept = keyof typeof concepts;
+export const dialogueTopicSchema = z.enum(Object.keys(concepts) as Concept[]);
 type Dialogue =
   | { kind: 'identity' | 'purpose' | 'loan' | 'clarify' | 'greeting' | 'thanks' }
-  | { kind: 'education'; concept?: Concept; fromHistory?: boolean };
+  | { kind: 'education'; concept?: Concept; fromHistory?: boolean; style?: 'example' | 'simple' };
 
 const identity =
   /^(?:(?:cho (?:toi|minh) hoi )?ban la (?:ai|ai ben nao|ai cua (?:ai|ben nao)|claude|chatgpt|openai)|ban (?:dung|chay|su dung) (?:ai|model|mo hinh)(?: nao)?|ai (?:ben|cua) nao|(?:who|what) are you|what (?:ai|model|provider) (?:are you|do you use)|are you (?:claude|chatgpt))(?: vay| the| a)?$/u;
 const referential =
   /^(?:con )?(?:cai do|dieu do|y do|that|it|no (?:co y nghia|nghia la|thi sao|la gi))(?:\s|$)|^(?:noi ro hon|giai thich them|explain (?:that|more)|what does that mean|roi sao|tiep theo|what next)(?:\s|$)|^(?:giai thich(?: (?:di|nhe|giup (?:minh|toi)))?|explain(?: please)?)$/u;
 
-const simpleReply = /^(?:cam on|thanks|thank you|xin chao|hello|hi|ok(?:ay)?|duoc)(?:\s|$)/u;
+const simpleReply = /^(?:cam on|thanks|thank you|ok(?:ay)?|duoc)(?: ban| finora| nhe| roi)?$/u;
 const bareAmount = /^[\d.,]+\s*(?:trieu|nghin|ngan|ty|dong|vnd|million|thousand|₫)?$/u;
 
 function dialogueText(value: string) {
@@ -95,9 +97,10 @@ function conceptOf(question: string) {
 }
 
 function recentConcept(history: readonly PreviousTurn[]) {
-  for (const turn of history.slice(0, 8)) {
+  for (const turn of history.slice(0, 50)) {
+    if (turn.topic) return turn.topic;
     const prompt = dialogueText(turn.prompt);
-    if (referential.test(prompt) || simpleReply.test(prompt)) continue;
+    if (referential.test(prompt) || simpleReply.test(prompt) || isGreeting(prompt)) continue;
     const concept = conceptOf(prompt);
     if (concept) return concept;
     if (concepts.budgetChoices.pattern.test(dialogueText(turn.answer ?? '')))
@@ -132,10 +135,20 @@ const publicQuestions: Record<Concept, string> = {
 
 export function publicDialogueQuestion(dialogue: Dialogue | undefined) {
   if (dialogue?.kind !== 'education' || !dialogue.concept) return undefined;
-  if (!dialogue.fromHistory && !['budgetChoices', 'spending', 'budget'].includes(dialogue.concept))
+  if (
+    !dialogue.fromHistory &&
+    !dialogue.style &&
+    !['budgetChoices', 'spending', 'budget'].includes(dialogue.concept)
+  )
     return undefined;
   // Outbound context is deliberately limited to a code-owned generic question.
-  return publicQuestions[dialogue.concept];
+  const style =
+    dialogue.style === 'example'
+      ? ' Give a short qualitative example with no numbers and no reference to the user’s situation.'
+      : dialogue.style === 'simple'
+        ? ' Use simple words and explain any technical term.'
+        : '';
+  return publicQuestions[dialogue.concept] + style;
 }
 
 export function dialogueQuestion(
@@ -161,9 +174,29 @@ export function dialogueQuestion(
     /^(?:what about (?:that|my) loan|how about that loan)$/u.test(question)
   )
     return { kind: 'loan' };
-  if (referential.test(question) && !conceptOf(question) && !/\p{N}/u.test(question)) {
+  const choice =
+    /^(?:toi |minh )?(?:chon |lay |noi ve |giai thich )?(?:huong|cach|phuong an) (?:thu )?(nhat|hai|dau tien|1|2)(?: nhe| di)?$|^(?:the )?(first|second) (?:one|option)(?: please)?$/u.exec(
+      question,
+    );
+  if (choice && recentConcept(history) === 'budgetChoices')
+    return {
+      kind: 'education',
+      concept: /^(?:nhat|dau tien|1|first)$/u.test(choice[1] ?? choice[2]!) ? 'budget' : 'spending',
+      fromHistory: true,
+    };
+  const style =
+    /^(?:cho (?:minh |toi )?)?vi du(?: de hieu| cu the)?(?: nhe| di)?$|^(?:give (?:me )?)?an example(?: please)?$/u.test(
+      question,
+    )
+      ? 'example'
+      : /^(?:noi|giai thich) (?:don gian|de hieu) hon$|^(?:explain|say) (?:it )?more simply$/u.test(
+            question,
+          )
+        ? 'simple'
+        : undefined;
+  if (style || (referential.test(question) && !conceptOf(question) && !/\p{N}/u.test(question))) {
     const concept = recentConcept(history);
-    return concept ? { kind: 'education', concept, fromHistory: true } : { kind: 'clarify' };
+    return concept ? { kind: 'education', concept, fromHistory: true, style } : { kind: 'clarify' };
   }
   if (concepts.budgetChoices.pattern.test(question))
     return { kind: 'education', concept: 'budgetChoices' };

@@ -12,10 +12,31 @@ const prior = {
 };
 
 describe('context for conversational follow-ups', () => {
+  it('resolves choice and explanation style from the stored discussion topic', () => {
+    const history = [{ ...prior, prompt: 'hướng thứ hai', topic: 'budgetChoices' }] as const;
+    const first = dialogueQuestion('chọn cách thứ nhất', history);
+    expect(first).toMatchObject({ kind: 'education', concept: 'budget', fromHistory: true });
+    const followUp = dialogueQuestion('cho ví dụ dễ hiểu', [
+      { ...prior, prompt: 'chọn cách thứ nhất', topic: 'budget' },
+    ]);
+    expect(followUp).toMatchObject({ kind: 'education', concept: 'budget', style: 'example' });
+    expect(publicDialogueQuestion(followUp)).toMatch(/qualitative example/i);
+  });
   it('resolves a bare explanation from the previous budgeting discussion', () => {
     const question = dialogueQuestion('giải thích', [prior]);
     expect(question).toMatchObject({ kind: 'education', concept: 'spending', fromHistory: true });
     expect(dialogueAnswer(question, {}, 'vi-VN')).toMatch(/chi tiêu.*thu nhập/isu);
+  });
+
+  it('retains an explicitly stored topic through acknowledgements and greetings', () => {
+    const chat = Array.from({ length: 10 }, () => ({ ...prior, prompt: 'Cảm ơn bạn' }));
+    expect(
+      dialogueQuestion('giải thích', [
+        { ...prior, prompt: 'Chào' },
+        ...chat,
+        { ...prior, prompt: 'hướng thứ nhất', topic: 'budget' },
+      ]),
+    ).toMatchObject({ kind: 'education', concept: 'budget' });
   });
 
   it('understands the two approaches Fin previously offered', () => {

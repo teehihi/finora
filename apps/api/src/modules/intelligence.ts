@@ -68,6 +68,7 @@ import {
   latestContext,
   carryConversationBudget,
   storedRouting,
+  storedTurnMemory,
   type PreviousTurn,
 } from './intelligence-context.js';
 import {
@@ -86,6 +87,7 @@ import {
   identityAnswer,
   publicDialogueQuestion,
 } from './intelligence-dialogue.js';
+import { conversationFieldLabels, resolvePendingReply } from './intelligence-reply.js';
 import { financialTwinFromIntent, wantsFinancialTwin } from './intelligence-twin.js';
 
 const selectTurn = {
@@ -495,7 +497,7 @@ async function resultFor(
   const scope = { userId, conversationId: input.conversationId ?? null };
   const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
   progress('profile');
-  const [rawProfile, history, latest] = await Promise.all([
+  const [rawProfile, rows, latest] = await Promise.all([
     db.financialProfile.findUnique({ where: { userId } }),
     db.intelligenceTurn.findMany({
       where: { ...scope, simulationId: input.simulationId ?? null },
@@ -507,6 +509,7 @@ async function resultFor(
       ? db.intelligenceTurn.findFirst({ where: scope, orderBy, select: { blocks: true } })
       : null,
   ]);
+  const history = rows.map((row) => ({ ...row, ...storedTurnMemory(row.blocks) }));
   const savedChoice = storedRouting(latest?.blocks)?.requestedProvider;
   const requestedProvider =
     input.requestedProvider ??
@@ -527,7 +530,9 @@ async function resultFor(
       }
     : null;
   const previous = latestContext(history, input.simulationId);
-  const current = interpret(input.prompt);
+  const reply = document ? undefined : resolvePendingReply(input.prompt, history[0]);
+  const localInput = reply?.kind === 'resolved' ? { ...input, prompt: reply.prompt } : input;
+  const current = interpret(localInput.prompt);
   if (!document && isGreeting(input.prompt))
     return {
       provider: 'mock' as const,
@@ -557,6 +562,21 @@ async function resultFor(
       context: previous,
       answerSource: 'local' as const,
     };
+  if (reply?.kind === 'ambiguous') {
+    const vi = input.locale === 'vi-VN';
+    const choices = reply.fields.map((field) => conversationFieldLabels[field][vi ? 0 : 1]);
+    const answer = vi
+      ? 'Số tiền này là ' + choices.join(' hay ') + '?'
+      : 'Does this amount refer to ' + choices.join(' or ') + '?';
+    return {
+      provider: 'mock' as const,
+      routing,
+      answer,
+      blocks: [{ kind: 'missing' as const, fields: reply.fields, message: answer }],
+      context: previous,
+      answerSource: 'local' as const,
+    };
+  }
   const summary = !document && asksForSummary(input.prompt);
   const question = document || summary ? undefined : dialogueQuestion(input.prompt, history);
   const recall =
@@ -566,7 +586,13 @@ async function resultFor(
   const dialogue = recall ? undefined : question;
   const snapshot = owned ? loanSchema.safeParse(owned.input) : undefined;
   const attached = snapshot?.success ? snapshot.data : undefined;
-  const continued = continueIntent(current, input.prompt, history, attached, input.simulationId);
+  const continued = continueIntent(
+    current,
+    localInput.prompt,
+    history,
+    attached,
+    input.simulationId,
+  );
   const spendingQuestion = dialogue?.kind === 'education' && dialogue.concept === 'spending';
   const statedMonthlySpending =
     current.expenses !== undefined &&
@@ -585,7 +611,8 @@ async function resultFor(
           ? dialogue.kind === 'education'
             ? 'general'
             : 'dialogue'
-          : owned ||
+          : reply?.kind === 'resolved' ||
+              owned ||
               current.isBorrowing ||
               continued.scoped ||
               needsExternalTools(current, input.prompt)
@@ -622,7 +649,7 @@ async function resultFor(
             context: dialogueContext,
           })
         : renderAnalysis(
-            input,
+            localInput,
             userId,
             owned,
             document,
@@ -644,7 +671,11 @@ async function resultFor(
     requiresSchedule ? 'simulateLoan' : undefined,
     signal,
     evaluateOnce,
-    route === 'general' ? publicDialogueQuestion(dialogue) : undefined,
+    reply?.kind === 'resolved'
+      ? 'The user supplied a private clarification to the preceding question. Acknowledge it without guessing or repeating any details; Finora will process it locally.'
+      : route === 'general'
+        ? publicDialogueQuestion(dialogue)
+        : undefined,
   );
   const result = await evaluateOnce();
   const spending =
@@ -685,6 +716,10 @@ async function resultFor(
             ? narrative + '\n\n' + result.answer
             : result.answer,
     context: carryConversationBudget(result.context, previous),
+    memory: {
+      ...(dialogue?.kind === 'education' && dialogue.concept ? { topic: dialogue.concept } : {}),
+      ...(reply?.kind === 'resolved' ? { interpretedReply: reply.prompt } : {}),
+    },
   };
 }
 
@@ -1164,21 +1199,6 @@ async function renderAnalysis(
       );
     }
   }
-  const labels: Record<string, [string, string]> = {
-    income: ['thu nhập tháng', 'monthly income'],
-    incomeStability: ['độ ổn định thu nhập', 'income stability'],
-    expenses: ['chi phí thiết yếu', 'essential expenses'],
-    debt: ['tiền trả nợ hiện tại', 'existing payments'],
-    savings: ['tiết kiệm dự phòng', 'emergency savings'],
-    currentSavings: ['tiết kiệm hiện có', 'current savings'],
-    minimumReserve: ['mức quỹ dự phòng muốn giữ', 'minimum emergency reserve'],
-    reserveMonths: ['số tháng dự phòng mong muốn', 'required reserve months'],
-    preferredPayment: ['mức trả hàng tháng mong muốn', 'preferred monthly payment'],
-    principal: ['số tiền vay', 'loan amount'],
-    months: ['kỳ hạn', 'term'],
-    annualRate: ['lãi suất năm', 'annual rate'],
-    method: ['cách tính lãi', 'repayment method'],
-  };
   const fixes: Record<InputIssue, [string, string]> = {
     annualRate: [
       'một mức lãi danh nghĩa năm từ 0–100%',
@@ -1219,7 +1239,7 @@ async function renderAnalysis(
       fields,
       message:
         say('Bạn cho mình biết ', 'Could you share ') +
-        fields.map((key) => labels[key][vi ? 0 : 1]).join(vi ? ' và ' : ' and ') +
+        fields.map((key) => conversationFieldLabels[key][vi ? 0 : 1]).join(vi ? ' và ' : ' and ') +
         say(' được không?', '?'),
     });
   const matchingBlock = out.find((block) => block.kind === 'matches');
@@ -1589,7 +1609,14 @@ export class IntelligenceController {
               answer: result.answer,
               provider: result.provider,
               blocks: JSON.parse(
-                JSON.stringify(persistedAnalysis(result.blocks, result.context, result.routing)),
+                JSON.stringify(
+                  persistedAnalysis(
+                    result.blocks,
+                    result.context,
+                    result.routing,
+                    'memory' in result ? result.memory : undefined,
+                  ),
+                ),
               ),
             },
             select: { id: true },

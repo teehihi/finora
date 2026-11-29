@@ -10,6 +10,7 @@ import {
 } from '@finora/contracts';
 import { interpret, normalizeVn, snapshotOf, type Intent } from './intelligence-rules.js';
 import { asksForSummary } from './intelligence-recall.js';
+import { dialogueTopicSchema } from './intelligence-dialogue.js';
 
 const amount = z.number().int().nonnegative().max(1_000_000_000_000);
 const term = z.number().int().min(1).max(360);
@@ -54,14 +55,20 @@ const contextSchema = z
   })
   .strict();
 type Context = z.infer<typeof contextSchema>;
+const turnMemorySchema = z.strictObject({
+  topic: dialogueTopicSchema.optional(),
+  interpretedReply: z.string().min(1).max(160).optional(),
+});
+type TurnMemory = z.infer<typeof turnMemorySchema>;
 const analysisRecord = z.object({
   version: z.literal(2),
   blocks: intelligenceBlocksSchema,
   routing: intelligenceRoutingSchema.optional(),
+  memory: turnMemorySchema.optional(),
 });
 const envelope = analysisRecord.extend({ context: contextSchema.optional() });
 
-export type PreviousTurn = {
+export type PreviousTurn = TurnMemory & {
   blocks: unknown;
   prompt: string;
   answer?: string;
@@ -85,10 +92,12 @@ export function persistedAnalysis(
   blocks: IntelligenceBlock[],
   context?: Context,
   routing?: z.infer<typeof intelligenceRoutingSchema>,
+  memory?: TurnMemory,
 ) {
-  return envelope.parse({ version: 2, blocks, context, routing });
+  return envelope.parse({ version: 2, blocks, context, routing, memory });
 }
 
+export const storedTurnMemory = (blocks: unknown) => analysisRecord.safeParse(blocks).data?.memory;
 export const storedRouting = (blocks: unknown) => analysisRecord.safeParse(blocks).data?.routing;
 
 export function latestContext(history: PreviousTurn[], simulationId?: string) {

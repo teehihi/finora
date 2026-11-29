@@ -60,11 +60,13 @@ export function recallAnswer(
   const vi = locale === 'vi-VN';
   const saved =
     field === 'income' || field === 'expenses' || field === 'debt' ? profile?.[field] : undefined;
-  const stated = (original ? [...history].reverse() : []).flatMap(({ prompt }) => {
-    if (recallQuestion(prompt)) return [];
-    const candidate = interpret(prompt);
-    return candidate.blocked || candidate[field] === undefined ? [] : [candidate];
-  })[0];
+  const stated = (original ? [...history].reverse() : []).flatMap(
+    ({ prompt, interpretedReply }) => {
+      if (recallQuestion(prompt)) return [];
+      const candidate = interpret(interpretedReply ?? prompt);
+      return candidate.blocked || candidate[field] === undefined ? [] : [candidate];
+    },
+  )[0];
   const amount = original ? stated?.[field] : (context[field] ?? saved);
   const label = owners[field][vi ? 0 : 1];
   if (amount === undefined)
