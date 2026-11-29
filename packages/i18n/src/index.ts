@@ -579,10 +579,6 @@ const copy = {
     'Nhà cung cấp AI theo cấu hình máy chủ. Nếu dùng AI bên ngoài, Finora gửi chủ đề và số liệu tài chính cần để giải thích kết quả, không gửi nguyên câu chat, hồ sơ, lịch sử hay tài liệu.',
     'The AI provider follows server configuration. If enabled, it receives the topic and financial figures needed to explain results, not the original message, full profile, history or documents.',
   ],
-  intelligenceExternalNotice: [
-    'AI bên ngoài nhận số liệu cần để phân tích, không nhận thông tin định danh.',
-    'External AI receives relevant financial figures, not identity details.',
-  ],
   intelligencePrivacy: ['Dữ liệu và chế độ xử lý', 'Data and processing mode'],
   intelligenceWorking: [
     'Đang kiểm tra dữ liệu và tính toán…',

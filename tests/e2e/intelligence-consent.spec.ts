@@ -55,12 +55,12 @@ test('uses the server AI provider without provider or consent controls', async (
   await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeDisabled();
   await expect(page.getByText(/Đã chọn AI bên ngoài/)).toHaveCount(0);
   await expect(page.getByRole('switch')).toHaveCount(0);
-  await expect(page.getByText(/AI bên ngoài nhận số liệu cần để phân tích/)).toBeVisible();
+  await expect(page.getByText(/AI bên ngoài nhận số liệu cần để phân tích/)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Nguồn và công cụ' }).click();
   await page.getByRole('button', { name: 'Dữ liệu và chế độ xử lý' }).click();
   await expect(page.getByRole('switch')).toHaveCount(0);
-  await expect(page.getByText(/Nhà cung cấp AI theo cấu hình máy chủ/)).toBeVisible();
+  await expect(page.getByText(/Finora gửi chủ đề và số liệu tài chính/)).toBeVisible();
   await page.getByRole('button', { name: 'Đóng' }).click();
 
   const prompt = 'So sánh khoản vay 50 triệu trong 12 và 24 tháng.';

@@ -919,11 +919,6 @@ function Desk({
             }}
             style={{ paddingTop: 7, gap: 5 }}
           >
-            {externalConsent ? (
-              <Text small muted style={{ textAlign: 'center', paddingHorizontal: 8 }}>
-                {t('intelligenceExternalNotice')}
-              </Text>
-            ) : null}
             <View
               testID="fin-composer"
               style={{

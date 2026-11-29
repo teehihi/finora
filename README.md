@@ -113,7 +113,7 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 | `apps/api` | NestJS, Better Auth và PostgreSQL; xử lý phiên, phân quyền, lưu trữ tài liệu riêng và luồng trả lời của Fin.                                   |
 | `packages` | Hợp đồng Zod, bộ tính khoản vay, Prisma, API client, bản dịch và thư viện giao diện.                                                           |
 
-Cấu hình mặc định chạy Fin cục bộ. Khi máy chủ bật AI bên ngoài, ô chat thông báo trước khi gửi; không có bước xác nhận lặp lại cho từng câu hỏi. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
+Cấu hình mặc định chạy Fin cục bộ. Khi máy chủ bật AI bên ngoài, xem phạm vi dữ liệu ở **Nguồn và công cụ → Dữ liệu và chế độ xử lý**. App không yêu cầu xác nhận từng câu hỏi. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
 
