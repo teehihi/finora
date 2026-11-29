@@ -155,13 +155,13 @@ test('live six-turn Vietnamese consultation retains its private financial contex
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.getByText(prompts[5], { exact: true })).toBeVisible();
-  await expect(page.getByText('AI bên ngoài · Claude').last()).toBeVisible();
+  await expect(page.getByText('AI bên ngoài · Claude')).toHaveCount(0);
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true);
   const uiPrompt = 'Giải thích tỷ lệ nợ trên thu nhập.';
   await page.getByRole('textbox', { name: 'Bạn đang cân nhắc khoản vay nào?' }).fill(uiPrompt);
-  await page.getByRole('button', { name: 'Gửi tới Claude', exact: true }).click();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   const uiTurn = page.getByText(uiPrompt, { exact: true });
   await expect(uiTurn).toBeVisible();
   await expect

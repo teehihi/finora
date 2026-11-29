@@ -38,9 +38,10 @@ Finora does not approve loans, apply on the user's behalf, or initiate payments.
   Product metadata comes from checked-in reviewed public sources, while math comes
   from the existing Decimal.js financial engine. A nominal monthly rate can be
   multiplied by 12 only with clear disclosure; it is not APR including fees.
-- Optional OpenAI Responses and Anthropic Messages adapters can select strict allowlisted read-only
-  operations, including bounded parallel proposals. It receives only the redacted current question following explicit
-  per-request consent. No database profile, uploaded documents, previous turns,
+- Optional OpenAI Responses and Anthropic Messages adapters are selected by the server's
+  `AI_PROVIDER` setting and can propose strict allowlisted read-only operations, including
+  bounded parallel proposals. They receive only the redacted current question. No database
+  profile, uploaded documents, previous turns,
   email, phone, private URL, tokens or user ID are sent. It receives a coarse tool
   completion acknowledgement, not private numerical output. A short qualitative
   model sentence may appear above the local explanation after a server guard excludes
@@ -103,9 +104,9 @@ does not inherit the preceding loan's assumptions. The consultation keeps stated
 income, living costs, debt payments, savings, minimum reserve, preferred payment,
 term and income stability in the owner-scoped conversation. Approximate monetary
 values remain marked as such; a user-stated number is not independently verified.
-The local response acknowledges new facts and can summarize retained facts. With
-per-request consent and a configured external provider, the header opens the
-privacy control; a provider failure is labeled as a local fallback.
+The local response acknowledges new facts and can summarize retained facts. The
+server's `AI_PROVIDER` setting chooses local or external processing; the client
+does not override it. A provider failure uses the disclosed local fallback.
 
 The comparison uses the same principal, nominal rate, method and fee assumption.
 Unknown fees stay unknown. The highlighted cash-flow value subtracts the highest

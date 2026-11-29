@@ -108,7 +108,7 @@ for (const mode of ['local', 'live'] as const) {
           await page.reload();
           await expect(page.getByText(cases[6].prompt, { exact: true })).toBeVisible();
           if (live)
-            await expect(page.getByRole('button', { name: 'Gửi tới Claude' })).toBeVisible();
+            await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
           await page.screenshot({ path: info.outputPath('reopened.png'), animations: 'disabled' });
         }
         const effective = index === 4 || index === 5 ? 'mock' : selected;

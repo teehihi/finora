@@ -81,7 +81,7 @@ test('analyze verified assumptions, explicitly save, and revisit the repayment s
   await expect(scenario).toBeVisible();
   const alternative = page.getByRole('heading', { name: 'Kịch bản trả nợ · 24 tháng' });
   await expect(alternative).toBeVisible();
-  await expect(page.getByText('Mô phỏng cục bộ', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Mô phỏng cục bộ', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Lưu mô phỏng này' }).first()).toBeVisible();
 
   for (const width of [390, 1440]) {
@@ -145,7 +145,7 @@ test('analyze verified assumptions, explicitly save, and revisit the repayment s
     expect(item.total).toBeNull();
   }
   await page.reload();
-  await expect(page.getByText('Mô phỏng cục bộ', { exact: true })).toHaveCount(afterShock.length);
+  await expect(page.getByText('Mô phỏng cục bộ', { exact: true })).toHaveCount(0);
   const save = page.getByRole('button', { name: 'Lưu mô phỏng này' }).last();
   await expect(save).toBeVisible();
   await save.click();
