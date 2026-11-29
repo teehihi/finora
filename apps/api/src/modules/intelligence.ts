@@ -67,6 +67,7 @@ import {
   latestContext,
   carryConversationBudget,
   storedRouting,
+  storedTurnMemory,
   type PreviousTurn,
 } from './intelligence-context.js';
 import {
@@ -80,6 +81,12 @@ import { providerContext, type PaymentBudget } from './intelligence-grounding.js
 import { evidenceFromAnalysis, validateNarrative } from './intelligence-narrative.js';
 import { assistantInstructions, localGeneralFallback } from './intelligence-response-policy.js';
 import { asksForSummary, recallAnswer, recallQuestion } from './intelligence-recall.js';
+import {
+  dialogueAnswer,
+  dialogueQuestion,
+  publicDialogueQuestion,
+} from './intelligence-dialogue.js';
+import { conversationFieldLabels, resolvePendingReply } from './intelligence-reply.js';
 import { financialTwinFromIntent, wantsFinancialTwin } from './intelligence-twin.js';
 
 const selectTurn = {
@@ -120,6 +127,9 @@ const providers = {
 };
 const primary = env.AI_PROVIDER === 'mock' ? undefined : providers[env.AI_PROVIDER];
 const models = { mock: 'local', anthropic: env.ANTHROPIC_MODEL, openai: env.OPENAI_MODEL };
+// Legacy clients may opt out, but cannot activate or choose a server-side provider.
+const providerForRequest = (input: IntelligenceRequest) =>
+  input.externalConsent === false ? 'mock' : (primary?.id ?? 'mock');
 const num = (n: number, locale: IntelligenceRequest['locale']) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(n);
 const nextMonth = () => {
@@ -294,10 +304,11 @@ function toolsForQuestion(prompt: string, route: string) {
 async function classify(
   input: IntelligenceRequest,
   routing: IntelligenceRouting,
-  route: 'recall' | 'summary' | 'document' | 'consultation' | 'general',
+  route: 'consultation' | 'general',
   requiredTool: ToolName | undefined,
   requestSignal: AbortSignal,
   evaluate: () => Promise<{ blocks: IntelligenceBlock[]; paymentBudget?: PaymentBudget }>,
+  dialogue?: ReturnType<typeof dialogueQuestion>,
 ) {
   const choice = routing.requestedProvider;
   if (!routing.consent || choice === 'mock') return null;
@@ -322,12 +333,9 @@ async function classify(
   let toolResults = 0;
   let evaluated: Awaited<ReturnType<typeof evaluate>> | undefined;
   if (route === 'consultation') evaluated = await evaluate();
-  const prompt = providerContext(
-    route,
-    input.prompt,
-    evaluated?.blocks ?? [],
-    evaluated?.paymentBudget,
-  );
+  const prompt =
+    (route === 'general' ? publicDialogueQuestion(dialogue) : undefined) ??
+    providerContext(route, input.prompt, evaluated?.blocks ?? [], evaluated?.paymentBudget);
   if (prompt === null) return null;
   const facts = evidenceFromAnalysis(
     evaluated?.blocks ?? [],
@@ -354,7 +362,11 @@ async function classify(
     for (let i = 0; i <= env.FINORA_AI_MAX_ROUNDS; i++) {
       signal.throwIfAborted();
       const response = await phase.complete({
-        instructions: assistantInstructions(input.locale),
+        instructions:
+          assistantInstructions(input.locale) +
+          (route === 'general'
+            ? ' Explain only the stated topic. Use no numerical examples, lender offers, links, or assertions about the user.'
+            : ''),
         messages,
         tools: offeredTools,
         requiredTool: i === 0 ? requiredTool : undefined,
@@ -367,6 +379,7 @@ async function classify(
         const narrative = validateNarrative(
           response.text,
           evidenceFromAnalysis(evaluated.blocks, input.locale, evaluated.paymentBudget),
+          route === 'general' ? 'education' : 'analysis',
         );
         if (!narrative.text) {
           routing.fallbackReason = 'invalid_response';
@@ -516,28 +529,22 @@ async function resultFor(
   const scope = { userId, conversationId: input.conversationId ?? null };
   const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
   progress('profile');
-  const [rawProfile, history, latest] = await Promise.all([
+  const [rawProfile, rows] = await Promise.all([
     db.financialProfile.findUnique({ where: { userId } }),
     db.intelligenceTurn.findMany({
       where: { ...scope, simulationId: input.simulationId ?? null },
       orderBy,
       take: 50,
-      select: { blocks: true, prompt: true, simulationId: true },
+      select: { blocks: true, prompt: true, answer: true, simulationId: true },
     }),
-    input.requestedProvider === undefined
-      ? db.intelligenceTurn.findFirst({ where: scope, orderBy, select: { blocks: true } })
-      : null,
   ]);
-  const savedChoice = storedRouting(latest?.blocks)?.requestedProvider;
-  const requestedProvider =
-    input.requestedProvider ??
-    (savedChoice && savedChoice !== 'mock' ? savedChoice : undefined) ??
-    (input.externalConsent ? (primary?.id ?? 'mock') : 'mock');
+  const history = rows.map((row) => ({ ...row, ...storedTurnMemory(row.blocks) }));
+  const requestedProvider = providerForRequest(input);
   const routing: IntelligenceRouting = {
     requestedProvider,
     effectiveProvider: 'mock',
     model: models[requestedProvider],
-    consent: input.externalConsent === true && requestedProvider !== 'mock',
+    consent: requestedProvider !== 'mock',
     fallbackReason: null,
   };
   const knownProfile = rawProfile
@@ -548,24 +555,22 @@ async function resultFor(
       }
     : null;
   const previous = latestContext(history, input.simulationId);
-  const current = interpret(input.prompt);
-  if (isGreeting(input.prompt)) {
-    routing.consent = false;
+  const reply = document ? undefined : resolvePendingReply(input.prompt, history[0]);
+  const localInput = reply?.kind === 'resolved' ? { ...input, prompt: reply.prompt } : input;
+  const current = interpret(localInput.prompt);
+  if (!document && isGreeting(input.prompt))
     return {
       provider: 'mock' as const,
-      routing,
-      answer:
-        input.locale === 'vi-VN'
-          ? 'Chào bạn! Mình có thể giải đáp về khoản vay, lãi suất, phí và so sánh kỳ hạn. Bạn đang muốn tìm hiểu điều gì?'
-          : 'Hi! I can answer questions about loans, interest, fees, and compare terms. What would you like to know?',
+      routing: { ...routing, consent: false },
+      answer: dialogueAnswer({ kind: 'greeting' }, {}, input.locale),
       blocks: [] as IntelligenceBlock[],
       context: previous,
+      answerSource: 'local' as const,
     };
-  }
   if (current.blocked)
     return {
       provider: 'mock' as const,
-      routing,
+      routing: { ...routing, consent: false },
       answer:
         input.locale === 'vi-VN'
           ? 'Mình có thể giúp bạn ước tính và hiểu điều kiện vay. Finora chỉ dùng dữ liệu của tài khoản được cấp quyền và không cam kết kết quả xét duyệt.'
@@ -580,22 +585,64 @@ async function resultFor(
         },
       ],
       context: previous,
+      answerSource: 'local' as const,
     };
-  const recall = document ? undefined : recallQuestion(input.prompt);
+  if (reply?.kind === 'ambiguous') {
+    const vi = input.locale === 'vi-VN';
+    const choices = reply.fields.map((field) => conversationFieldLabels[field][vi ? 0 : 1]);
+    const answer = vi
+      ? 'Số tiền này là ' + choices.join(' hay ') + '?'
+      : 'Does this amount refer to ' + choices.join(' or ') + '?';
+    return {
+      provider: 'mock' as const,
+      routing: { ...routing, consent: false },
+      answer,
+      blocks: [{ kind: 'missing' as const, fields: reply.fields, message: answer }],
+      context: previous,
+      answerSource: 'local' as const,
+    };
+  }
   const summary = !document && asksForSummary(input.prompt);
+  const question = document || summary ? undefined : dialogueQuestion(input.prompt, history);
+  const recall =
+    document || summary || (question && (question.kind !== 'education' || question.concept))
+      ? undefined
+      : recallQuestion(input.prompt);
+  const dialogue = recall ? undefined : question;
   const snapshot = owned ? loanSchema.safeParse(owned.input) : undefined;
   const attached = snapshot?.success ? snapshot.data : undefined;
-  const continued = continueIntent(current, input.prompt, history, attached, input.simulationId);
+  const continued = continueIntent(
+    current,
+    localInput.prompt,
+    history,
+    attached,
+    input.simulationId,
+  );
+  const spendingQuestion = dialogue?.kind === 'education' && dialogue.concept === 'spending';
+  const statedMonthlySpending =
+    current.expenses !== undefined &&
+    /\b(?:moi thang|hang thang|monthly|per month)\b|\/thang\b/u.test(normalizeVn(input.prompt));
+  const dialogueContext =
+    spendingQuestion && statedMonthlySpending && !current.inputIssues?.length
+      ? (captureContext(continued.intent) ?? previous)
+      : previous;
   const route = recall
     ? 'recall'
     : summary
       ? 'summary'
       : document
         ? 'document'
-        : needsExternalTools(current, input.prompt) ||
-            (continued.continues && continued.intent.isBorrowing)
-          ? 'consultation'
-          : 'general';
+        : dialogue
+          ? dialogue.kind === 'education'
+            ? 'general'
+            : 'dialogue'
+          : reply?.kind === 'resolved' ||
+              owned ||
+              current.isBorrowing ||
+              continued.scoped ||
+              needsExternalTools(current, input.prompt)
+            ? 'consultation'
+            : 'general';
   const requiresSchedule =
     route === 'consultation' &&
     /\b(?:tinh lich tra|calculate (?:the |my )?repayment schedule)\b/u.test(
@@ -618,43 +665,84 @@ async function resultFor(
           blocks: [] as IntelligenceBlock[],
           context: previous,
         })
-      : renderAnalysis(
-          input,
-          userId,
-          owned,
-          document,
-          current,
-          continued,
-          attached,
-          knownProfile,
-          history,
-          summary,
-          progress,
-        );
+      : route === 'dialogue' || route === 'general'
+        ? Promise.resolve({
+            answer: dialogue
+              ? dialogueAnswer(dialogue, previous ?? attached ?? {}, input.locale)
+              : localGeneralFallback(input.prompt, input.locale),
+            blocks: [] as IntelligenceBlock[],
+            context: dialogueContext,
+          })
+        : renderAnalysis(
+            localInput,
+            userId,
+            owned,
+            document,
+            current,
+            continued,
+            attached,
+            knownProfile,
+            history,
+            summary,
+            progress,
+          );
   let pending: ReturnType<typeof evaluate> | undefined;
   const evaluateOnce = () => (pending ??= evaluate());
-  if (routing.consent) progress('provider');
-  const narrative = await classify(
-    input,
-    routing,
-    route,
-    requiresSchedule ? 'simulateLoan' : undefined,
-    signal,
-    evaluateOnce,
-  );
+  const mayCallProvider = routing.consent && (route === 'consultation' || route === 'general');
+  routing.consent = mayCallProvider;
+  if (mayCallProvider) progress('provider');
+  const narrative = mayCallProvider
+    ? await classify(
+        input,
+        routing,
+        route,
+        requiresSchedule ? 'simulateLoan' : undefined,
+        signal,
+        evaluateOnce,
+        dialogue,
+      )
+    : null;
   const result = await evaluateOnce();
+  const spending =
+    spendingQuestion && (current.expenses === undefined || statedMonthlySpending)
+      ? dialogueContext?.expenses
+      : undefined;
+  const estimated = dialogueContext?.amountStatus?.expenses === 'approximate';
+  const spendingContext =
+    spending === undefined
+      ? ''
+      : input.locale === 'vi-VN'
+        ? 'Về mức chi ' +
+          (estimated ? 'khoảng ' : '') +
+          num(spending, input.locale) +
+          ' ₫/tháng bạn nêu: '
+        : 'For the monthly spending you mentioned (' +
+          (estimated ? 'about ' : '') +
+          num(spending, input.locale) +
+          ' VND): ';
+  const supplementsAnalysis =
+    route === 'consultation' && !result.blocks.some(({ kind }) => kind === 'matches');
+  const usesNarrative = Boolean(narrative && (route === 'general' || supplementsAnalysis));
   return {
     ...result,
     routing,
     provider: routing.fallbackReason ? ('fallback' as const) : routing.effectiveProvider,
+    answerSource: usesNarrative
+      ? routing.effectiveProvider
+      : routing.fallbackReason
+        ? ('local_fallback' as const)
+        : ('local' as const),
     answer:
-      narrative && route === 'general' && result.blocks.length === 0
-        ? narrative
-        : narrative && !recall && !summary && !result.blocks.some(({ kind }) => kind === 'matches')
+      route === 'general'
+        ? spendingContext + (narrative ?? result.answer)
+        : narrative && supplementsAnalysis
           ? narrative + '\n\n' + result.answer
           : result.answer,
-    blocks: result.blocks,
     context: carryConversationBudget(result.context, previous),
+    memory: {
+      ...(dialogue?.kind === 'education' && dialogue.concept ? { topic: dialogue.concept } : {}),
+      ...(reply?.kind === 'resolved' ? { interpretedReply: reply.prompt } : {}),
+    },
   };
 }
 
@@ -803,48 +891,6 @@ async function renderAnalysis(
     /\b(?:kha nang chi tra|kha nang tra no|affordability|afford|repayment capacity)\b/u.test(
       normalizeVn(input.prompt),
     );
-  const generalDefinition =
-    !document &&
-    /\b(?:la gi|nghia la gi|what (?:is|does)|giai thich|explain)\b/u.test(question) &&
-    !current.amountStatus &&
-    current.annualRate === undefined &&
-    current.months === undefined &&
-    !/\b(?:cua toi|my profile|my loan|kha nang chi tra)\b/u.test(question);
-  if (generalDefinition) {
-    const dti = /\b(?:ty le no tren thu nhap|dti|debt.to.income)\b/u.test(question);
-    const fees = /\b(?:phi|fees?|costs?)\b/u.test(question);
-    const term = /\b(?:ky han|loan term|repayment term)\b/u.test(question);
-    return {
-      answer: dti
-        ? say(
-            'Tỷ lệ nợ trên thu nhập là phần thu nhập hàng tháng dùng để trả nợ. Finora tính tỷ lệ này từ tổng khoản trả nợ mỗi tháng và thu nhập bạn cung cấp.',
-            'Debt to income is the share of monthly income used for debt payments. Finora calculates it from monthly debt payments and the income you provide.',
-          )
-        : fees
-          ? say(
-              'Phí là khoản thu riêng ngoài tiền gốc và lãi. Mức phí tùy điều khoản của từng bên cho vay; hãy kiểm tra biểu phí và hợp đồng cụ thể.',
-              'Fees are charges separate from principal and interest. Their amounts depend on each lender’s terms, so check the published fee schedule and contract.',
-            )
-          : term
-            ? say(
-                'Kỳ hạn là thời gian dự kiến để hoàn tất trả nợ. Kỳ hạn dài thường chia khoản trả thành nhiều kỳ hơn; hãy so sánh cả số tiền mỗi kỳ và tổng chi phí.',
-                'The term is the planned time to repay. A longer term spreads payments across more periods; compare both each payment and the total cost.',
-              )
-            : /\b(?:lai kep|compound interest)\b/u.test(question)
-              ? say(
-                  'Lãi kép là cách tính lãi trên cả tiền gốc và phần lãi đã phát sinh. Điều khoản vay thực tế có thể dùng cách tính khác, nên cần xem hợp đồng.',
-                  'Compound interest applies interest to both the principal and previously accrued interest. A loan contract may use a different method, so check its terms.',
-                )
-              : /\b(?:lai|interest)\b/u.test(question)
-                ? say(
-                    'Lãi là chi phí của việc sử dụng khoản vay. Cách tính có thể dựa trên dư nợ ban đầu hoặc dư nợ giảm dần; xem hợp đồng để biết cách áp dụng cụ thể.',
-                    'Interest is the cost of borrowing. It may be calculated on the original balance or the reducing balance; check the contract for the method used.',
-                  )
-                : localGeneralFallback(input.prompt, input.locale),
-      blocks: [],
-      context: undefined,
-    };
-  }
   if (shouldAssess && profile.profile)
     out.push(toAffordability(profile.profile, profile.basis, intent.savings));
   let paymentBudget: PaymentBudget | undefined;
@@ -1186,21 +1232,6 @@ async function renderAnalysis(
       );
     }
   }
-  const labels: Record<string, [string, string]> = {
-    income: ['thu nhập tháng', 'monthly income'],
-    incomeStability: ['độ ổn định thu nhập', 'income stability'],
-    expenses: ['chi phí thiết yếu', 'essential expenses'],
-    debt: ['tiền trả nợ hiện tại', 'existing payments'],
-    savings: ['tiết kiệm dự phòng', 'emergency savings'],
-    currentSavings: ['tiết kiệm hiện có', 'current savings'],
-    minimumReserve: ['mức quỹ dự phòng muốn giữ', 'minimum emergency reserve'],
-    reserveMonths: ['số tháng dự phòng mong muốn', 'required reserve months'],
-    preferredPayment: ['mức trả hàng tháng mong muốn', 'preferred monthly payment'],
-    principal: ['số tiền vay', 'loan amount'],
-    months: ['kỳ hạn', 'term'],
-    annualRate: ['lãi suất năm', 'annual rate'],
-    method: ['cách tính lãi', 'repayment method'],
-  };
   const fixes: Record<InputIssue, [string, string]> = {
     annualRate: [
       'một mức lãi danh nghĩa năm từ 0–100%',
@@ -1241,7 +1272,7 @@ async function renderAnalysis(
       fields,
       message:
         say('Bạn cho mình biết ', 'Could you share ') +
-        fields.map((key) => labels[key][vi ? 0 : 1]).join(vi ? ' và ' : ' and ') +
+        fields.map((key) => conversationFieldLabels[key][vi ? 0 : 1]).join(vi ? ' và ' : ' and ') +
         say(' được không?', '?'),
     });
   const matchingBlock = out.find((block) => block.kind === 'matches');
@@ -1539,12 +1570,7 @@ export class IntelligenceController {
       prior &&
       (prior.prompt !== input.prompt ||
         prior.conversationId !== (input.conversationId ?? null) ||
-        (priorRouting &&
-          (priorRouting.consent !==
-            (input.externalConsent === true &&
-              (input.requestedProvider ?? priorRouting.requestedProvider) !== 'mock') ||
-            (input.requestedProvider !== undefined &&
-              priorRouting.requestedProvider !== input.requestedProvider))) ||
+        (priorRouting?.consent && input.externalConsent === false) ||
         prior.simulationId !== (input.simulationId ?? null) ||
         (analysisBlocks(prior.blocks).find((block) => block.kind === 'document_review')
           ?.documentId ?? null) !== (input.documentId ?? null))
@@ -1612,7 +1638,14 @@ export class IntelligenceController {
               answer: result.answer,
               provider: result.provider,
               blocks: JSON.parse(
-                JSON.stringify(persistedAnalysis(result.blocks, result.context, result.routing)),
+                JSON.stringify(
+                  persistedAnalysis(
+                    result.blocks,
+                    result.context,
+                    result.routing,
+                    'memory' in result ? result.memory : undefined,
+                  ),
+                ),
               ),
             },
             select: { id: true },
@@ -1623,7 +1656,7 @@ export class IntelligenceController {
           requestId: input.requestId,
           turnId,
           provider: result.provider,
-          answerSource: result.provider === 'fallback' ? 'local_fallback' : result.provider,
+          answerSource: 'answerSource' in result ? result.answerSource : 'replay',
           requestedProvider: result.routing?.requestedProvider,
           effectiveProvider: result.routing?.effectiveProvider,
           consent: result.routing?.consent,

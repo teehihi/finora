@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const base = {
   NODE_ENV: 'production',
@@ -15,7 +17,7 @@ const base = {
   SMTP_MODE: 'starttls',
   AI_PROVIDER: 'mock',
   STORAGE_PROVIDER: 'local',
-  LOCAL_STORAGE_PATH: 'D:\\finora-private',
+  LOCAL_STORAGE_PATH: join(tmpdir(), 'finora-private'),
 };
 
 async function load(overrides: Record<string, string> = {}) {

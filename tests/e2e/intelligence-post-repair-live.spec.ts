@@ -108,7 +108,7 @@ test('live six-turn Vietnamese consultation retains its private financial contex
       blockKinds: blocks.map(({ kind }) => kind),
     });
   }
-  expect(providerModes).toEqual(Array(6).fill('anthropic'));
+  expect(providerModes).toEqual([...Array(5).fill('anthropic'), 'mock']);
   const history = await context.request.get('http://localhost:3000/api/intelligence/history');
   expect(history.ok()).toBe(true);
   expect((await history.json()).length).toBe(6);

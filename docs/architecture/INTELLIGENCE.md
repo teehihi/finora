@@ -126,3 +126,14 @@ scope, prior assumptions, private legacy rows, unknown fees and APR. The browser
 journey in `tests/e2e/intelligence-workspace.spec.ts` uses synthetic data and local
 analysis to verify clarification, both durations, explicit stress submission,
 review and confirmed saving.
+
+### Short replies and conversation memory
+
+Finora resolves follow-up topics, explanations, and choices on the server, within a
+single signed-in user's conversation and simulation scope. A bare amount is assigned
+only when the preceding turn identifies a single compatible field; when multiple
+fields fit, Fin asks which was intended and leaves the financial context unchanged
+until the user answers. Recall and summaries are generated locally. An external
+provider can receive only a code-owned educational topic and presentation style,
+not the follow-up wording or the history used to infer it. Legacy client requests
+can opt out of external processing; they cannot select an alternative provider.

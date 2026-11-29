@@ -52,28 +52,17 @@ test('analyze verified assumptions, explicitly save, and revisit the repayment s
   await expect(page.getByText(/Chào bạn!/)).toBeVisible();
   await expect(page.getByText('Điểm cần lưu ý', { exact: true })).toHaveCount(0);
   await composer.fill(question);
-  await page.evaluate(() => {
-    const state = window as typeof window & { __finoraProgress?: boolean };
-    state.__finoraProgress = false;
-    const observer = new MutationObserver(() => {
-      if (document.body.textContent?.includes('Đang tra cứu khoản vay công bố…')) {
-        state.__finoraProgress = true;
-        observer.disconnect();
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-  });
+  // The UI intentionally has one neutral progress message. Verify the detailed stage on SSE.
+  const analysisStream = page.waitForResponse(
+    (response) => response.url().endsWith('/api/intelligence/stream') && response.ok(),
+  );
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   if (captures) await page.screenshot({ path: info.outputPath('intelligence-progress-390.png') });
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as typeof window & { __finoraProgress?: boolean }).__finoraProgress,
-      ),
-    )
-    .toBe(true);
-  if (captures)
-    await page.screenshot({ path: info.outputPath('intelligence-tool-progress-390.png') });
+  const analysisEvents = (await (await analysisStream).text())
+    .split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice(6)));
+  expect(analysisEvents).toContainEqual({ type: 'progress', stage: 'catalog' });
   await expect(
     page.getByText(/Bạn cho mình biết lãi suất năm và cách tính lãi được không/),
   ).toBeVisible();
