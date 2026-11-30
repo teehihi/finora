@@ -30,6 +30,7 @@ import {
   type IntelligenceRequest,
   type IntelligenceRouting,
   type IntelligenceTurn,
+  type LoanMatchResult,
   type Product,
   type PublicLoanProduct,
   type PublicLoanSearch,
@@ -44,6 +45,7 @@ import { getUpcomingRepayments } from './repayment-intelligence.js';
 import { repaymentMonitor, type SavedPreparationSummary } from './repayment-monitor.js';
 import {
   buildProfile,
+  effectiveRepaymentBudget,
   interpret,
   isGreeting,
   needsExternalTools,
@@ -332,7 +334,15 @@ async function classify(
   const selected = new Set<ToolName>();
   let toolResults = 0;
   let evaluated: Awaited<ReturnType<typeof evaluate>> | undefined;
-  if (route === 'consultation') evaluated = await evaluate();
+  if (route === 'consultation') {
+    evaluated = await evaluate();
+    // Ranked matches are explained from the deterministic result only; an external
+    // narrative would be discarded, so do not spend a provider call on it.
+    if (evaluated.blocks.some(({ kind }) => kind === 'matches')) {
+      routing.consent = false;
+      return null;
+    }
+  }
   const prompt =
     (route === 'general' ? publicDialogueQuestion(dialogue) : undefined) ??
     providerContext(route, input.prompt, evaluated?.blocks ?? [], evaluated?.paymentBudget);
@@ -376,11 +386,38 @@ async function classify(
       if (response.kind === 'text') {
         if (i === 0 && requiredTool) throw new IntelligenceProviderError('invalid_response');
         evaluated ??= await evaluate();
-        const narrative = validateNarrative(
-          response.text,
-          evidenceFromAnalysis(evaluated.blocks, input.locale, evaluated.paymentBudget),
-          route === 'general' ? 'education' : 'analysis',
+        const evidence = evidenceFromAnalysis(
+          evaluated.blocks,
+          input.locale,
+          evaluated.paymentBudget,
         );
+        const mode = route === 'general' ? 'education' : 'analysis';
+        let narrative = validateNarrative(response.text, evidence, mode);
+        // One bounded, grounded regeneration: the model may restate figures only by
+        // copying a verified fact line. Other rejection reasons are never retried.
+        let regenerated = false;
+        if (!narrative.text && narrative.reason === 'unverified_amount') {
+          regenerated = true;
+          const retry = await phase.complete({
+            instructions: assistantInstructions(input.locale),
+            messages: [
+              ...messages,
+              { role: 'assistant', content: response.text },
+              {
+                role: 'user',
+                content:
+                  'Rewrite your previous answer with the same meaning. Write no digits, amounts or percentages yourself.' +
+                  (evidence.length
+                    ? ' To mention a figure, copy one complete fact line from the list verbatim on its own line.'
+                    : ' Finora shows the figures separately.'),
+              },
+            ],
+            tools: offeredTools,
+            noToolCalls: offeredTools.length ? true : undefined,
+            signal,
+          });
+          if (retry.kind === 'text') narrative = validateNarrative(retry.text, evidence, mode);
+        }
         if (!narrative.text) {
           routing.fallbackReason = 'invalid_response';
           logger.warn(
@@ -393,6 +430,7 @@ async function classify(
               ms: Date.now() - start,
               toolSelections: selected.size,
               toolResults,
+              regenerated,
             },
             'intelligence provider response rejected',
           );
@@ -408,6 +446,7 @@ async function classify(
             ms: Date.now() - start,
             toolSelections: selected.size,
             toolResults,
+            regenerated,
           },
           'intelligence provider',
         );
@@ -493,7 +532,9 @@ function rateLabel(p: PublicLoanProduct, locale: IntelligenceRequest['locale']) 
 function offers(intent: Intent, locale: IntelligenceRequest['locale']): IntelligenceBlock {
   const category =
     intent.purpose === 'vehicle'
-      ? 'auto'
+      ? intent.vehicleRepair
+        ? 'personal'
+        : 'auto'
       : intent.purpose === 'home' || intent.purpose === 'education' || intent.purpose === 'personal'
         ? intent.purpose
         : undefined;
@@ -723,6 +764,8 @@ async function resultFor(
   const supplementsAnalysis =
     route === 'consultation' && !result.blocks.some(({ kind }) => kind === 'matches');
   const usesNarrative = Boolean(narrative && (route === 'general' || supplementsAnalysis));
+  // The label describes the text actually shown, never only the attempted provider.
+  if (!usesNarrative) routing.effectiveProvider = 'mock';
   return {
     ...result,
     routing,
@@ -732,11 +775,12 @@ async function resultFor(
       : routing.fallbackReason
         ? ('local_fallback' as const)
         : ('local' as const),
+    // Deterministic acknowledgment and figures first, then Claude's explanation.
     answer:
       route === 'general'
         ? spendingContext + (narrative ?? result.answer)
         : narrative && supplementsAnalysis
-          ? narrative + '\n\n' + result.answer
+          ? result.answer + '\n\n' + narrative
           : result.answer,
     context: carryConversationBudget(result.context, previous),
     memory: {
@@ -744,6 +788,86 @@ async function resultFor(
       ...(reply?.kind === 'resolved' ? { interpretedReply: reply.prompt } : {}),
     },
   };
+}
+
+/** Explains a deterministic match result without inventing products or terms. */
+export function matchingAnswer(
+  result: LoanMatchResult,
+  prompt: string,
+  budget: number | undefined,
+  say: (vi: string, en: string) => string,
+  money: (value: number) => string,
+) {
+  const requested = Number(
+    /\b([1-9])\s*(?:khoan vay|goi vay|san pham|loans?|products?|options?)\b/u.exec(
+      normalizeVn(prompt),
+    )?.[1] ?? 0,
+  );
+  const suitable = result.ranked.filter((entry) => entry.suitability === 'suitable');
+  const budgetText =
+    budget === undefined
+      ? ''
+      : say(
+          ` Mức trả mỗi tháng được giới hạn ở ${money(budget)}.`,
+          ` Monthly payments are capped at ${money(budget)}.`,
+        );
+  if (!suitable.length) {
+    const count = (reason: string) =>
+      result.ranked.filter((entry) => entry.reasons.some((r) => r === reason)).length;
+    const total = result.ranked.length;
+    const causes = [
+      count('rate_unknown')
+        ? say(
+            `${count('rate_unknown')}/${total} sản phẩm chưa công bố một mức lãi cố định để tính kỳ trả`,
+            `${count('rate_unknown')}/${total} products publish no single fixed rate to calculate payments`,
+          )
+        : null,
+      count('purpose_outside')
+        ? say(
+            `${count('purpose_outside')} sản phẩm không dành cho mục đích này`,
+            `${count('purpose_outside')} products do not cover this purpose`,
+          )
+        : null,
+      count('budget_exceeded')
+        ? say(
+            `${count('budget_exceeded')} sản phẩm có kỳ trả vượt ngân sách`,
+            `${count('budget_exceeded')} products exceed the payment budget`,
+          )
+        : null,
+      count('fees_unknown') || count('insurance_unknown')
+        ? say('phí hoặc bảo hiểm chưa được công bố', 'fees or insurance are undisclosed')
+        : null,
+    ].filter(Boolean);
+    return (
+      say(
+        'Chưa có khoản vay nào đủ dữ liệu và điều kiện để mình xác nhận là phù hợp',
+        'No loan has enough verified terms and conditions for me to confirm it as suitable',
+      ) +
+      (causes.length ? ': ' + causes.join('; ') + '.' : '.') +
+      budgetText +
+      say(
+        ' Mình không tự điền lãi suất hay phí để đủ số lượng bạn yêu cầu. Bảng bên dưới nêu thông tin còn thiếu của từng ứng viên; hãy hỏi bên cho vay các điều khoản đó.',
+        ' I do not fill in rates or fees to reach the number you asked for. The table lists what is missing for each candidate; ask lenders for those terms.',
+      )
+    );
+  }
+  const shown = requested ? suitable.slice(0, requested) : suitable;
+  const shortfall =
+    requested > suitable.length
+      ? say(
+          ` Bạn hỏi ${requested} khoản vay nhưng chỉ ${suitable.length} sản phẩm đáp ứng các ràng buộc, nên mình chỉ đưa ra ${suitable.length}.`,
+          ` You asked for ${requested}, but only ${suitable.length} meet the constraints, so I list ${suitable.length}.`,
+        )
+      : '';
+  return (
+    say(
+      `Mình xếp hạng ${shown.length} khoản vay phù hợp theo ngân sách, tổng chi phí, sức chịu đựng tài chính, kỳ hạn và mức đầy đủ thông tin.`,
+      `I ranked ${shown.length} suitable loans by affordability, total cost, resilience, term and information quality.`,
+    ) +
+    budgetText +
+    shortfall +
+    say(' Đây không phải kết quả xét duyệt.', ' This is not a lending decision.')
+  );
 }
 
 async function renderAnalysis(
@@ -775,6 +899,7 @@ async function renderAnalysis(
       current.debt !== undefined) &&
     /\b(?:doi|sua|cap nhat|change|correct|update|changed to)\b/u.test(question);
   const notice = (message: string) => out.push({ kind: 'notice', message });
+  let stressAnswer: string | undefined;
   if (document) {
     const fields =
       document.extraction &&
@@ -892,7 +1017,9 @@ async function renderAnalysis(
       normalizeVn(input.prompt),
     );
   if (shouldAssess && profile.profile)
-    out.push(toAffordability(profile.profile, profile.basis, intent.savings));
+    out.push(
+      toAffordability(profile.profile, profile.basis, intent.savings, intent.preferredPayment),
+    );
   let paymentBudget: PaymentBudget | undefined;
   if (!invalid.length && profile.profile && intent.knownPayment !== undefined) {
     const p = profile.profile;
@@ -964,9 +1091,12 @@ async function renderAnalysis(
     intent.months !== undefined &&
     profile.profile !== null
   ) {
+    // A repair is consumer spending, not a vehicle purchase financed by an auto loan.
     const category =
       intent.purpose === 'vehicle'
-        ? 'auto'
+        ? intent.vehicleRepair
+          ? 'personal'
+          : 'auto'
         : intent.purpose === 'personal' ||
             intent.purpose === 'home' ||
             intent.purpose === 'education'
@@ -978,6 +1108,7 @@ async function renderAnalysis(
       category,
       savings: intent.savings,
       reserveMonths: intent.reserveMonths,
+      maxMonthlyPayment: intent.preferredPayment,
       incomeStressPercent:
         intent.incomeCut !== undefined && intent.incomeCut <= 80 ? intent.incomeCut : undefined,
     });
@@ -1184,13 +1315,47 @@ async function renderAnalysis(
   ) {
     const { income, expenses, debt } = profile.profile;
     const before = income - expenses - debt;
-    const left = stressBudget(profile.profile, intent)?.cashFlow ?? before;
-    notice(
+    const stress = stressBudget(profile.profile, intent);
+    const left = stress?.cashFlow ?? before;
+    const n = (value: number) => num(value, input.locale);
+    const changes = [
+      intent.incomeCut !== undefined
+        ? say(
+            `thu nhập giảm ${n(intent.incomeCut)}% (còn ${n(income - (stress?.basis.monthlyIncomeLoss ?? 0))} ₫/tháng)`,
+            `income falls ${n(intent.incomeCut)}% (to ${n(income - (stress?.basis.monthlyIncomeLoss ?? 0))} VND/month)`,
+          )
+        : null,
+      stress?.basis.monthlyExpenseIncrease
+        ? say(
+            `chi phí tăng ${n(stress.basis.monthlyExpenseIncrease)} ₫/tháng`,
+            `expenses rise by ${n(stress.basis.monthlyExpenseIncrease)} VND/month`,
+          )
+        : null,
+    ].filter(Boolean);
+    const withBudget =
+      intent.preferredPayment !== undefined
+        ? left - intent.preferredPayment < 0
+          ? say(
+              ` Nếu trả thêm ${n(intent.preferredPayment)} ₫/tháng (mức tối đa bạn đặt), mỗi tháng thiếu ${n(intent.preferredPayment - left)} ₫.`,
+              ` Paying ${n(intent.preferredPayment)} VND/month (your maximum) would leave a monthly shortfall of ${n(intent.preferredPayment - left)} VND.`,
+            )
+          : say(
+              ` Nếu trả thêm ${n(intent.preferredPayment)} ₫/tháng (mức tối đa bạn đặt), còn ${n(left - intent.preferredPayment)} ₫/tháng.`,
+              ` Paying ${n(intent.preferredPayment)} VND/month (your maximum) would leave ${n(left - intent.preferredPayment)} VND/month.`,
+            )
+        : '';
+    stressAnswer =
+      say('Giả định ', 'Assuming ') +
+      changes.join(say(' và ', ' and ')) +
       say(
-        `Theo thay đổi bạn nêu, dòng tiền tháng trước khi tính khoản vay mới từ ${num(before, input.locale)} ₫ còn ${num(left, input.locale)} ₫. Chưa tính được kỳ trả nếu thiếu các điều khoản vay.`,
-        `Under the stated changes, monthly cash flow before a new loan moves from ${num(before, input.locale)} VND to ${num(left, input.locale)} VND. An installment estimate requires the loan terms.`,
-      ),
-    );
+        `: dòng tiền trước khoản vay mới giảm từ ${n(before)} ₫ xuống ${n(left)} ₫/tháng.`,
+        `: cash flow before a new loan moves from ${n(before)} VND to ${n(left)} VND per month.`,
+      ) +
+      withBudget +
+      say(
+        ` Đây chỉ là kịch bản giả định; thu nhập thực tế bạn đã cung cấp vẫn là ${n(income)} ₫/tháng.`,
+        ` This is a hypothetical scenario; the actual income you provided remains ${n(income)} VND per month.`,
+      );
   }
   if (intent.early && !invalid.length) {
     const period = intent.payoffAfter;
@@ -1262,8 +1427,34 @@ async function renderAnalysis(
       normalizeVn(input.prompt),
     ) ||
     (current.secondMonths !== undefined && current.principal !== undefined);
+  // Ask for optional preferences only while the user is still supplying facts.
+  // Analysis turns (what-if, matching, summary) ask only for inputs they need.
+  const suppliedFacts = (
+    [
+      'principal',
+      'income',
+      'expenses',
+      'debt',
+      'months',
+      'preferredPayment',
+      'currentSavings',
+      'minimumReserve',
+      'savings',
+      'reserveMonths',
+      'incomeStability',
+      'purpose',
+    ] as const
+  ).some((key) => current[key] !== undefined);
+  const analysisTurn = Boolean(
+    stressAnswer || out.some((block) => block.kind === 'matches' || block.kind === 'digital_twin'),
+  );
   const fields: ConversationField[] =
-    shouldAssess && !wantsProfileUpdate && !isSummaryRequest && !correctingBudget && !invalid.length
+    shouldAssess &&
+    !wantsProfileUpdate &&
+    !isSummaryRequest &&
+    !correctingBudget &&
+    !invalid.length &&
+    (profile.missing.length > 0 || wantsSchedule || (suppliedFacts && !analysisTurn))
       ? nextConversationFields(intent, profile.missing, wantsSchedule)
       : [];
   if (fields.length)
@@ -1389,14 +1580,45 @@ async function renderAnalysis(
         `preferred payment at most ${num(intent.preferredPayment, input.locale)} VND/month`,
       ),
     );
+  // A direct, figure-based statement of the current budget, grounded in the
+  // same deterministic calculation as the affordability card.
+  const effective = profile.profile
+    ? effectiveRepaymentBudget(profile.profile, intent.preferredPayment)
+    : undefined;
+  const money = (value: number) => num(value, input.locale) + say(' ₫', ' VND');
+  const budgetLine =
+    effective && shouldAssess
+      ? intent.preferredPayment !== undefined
+        ? say(
+            `Ngân sách cho khoản vay mới là ${money(effective.budget)}/tháng, lấy mức thấp hơn giữa mức trả tối đa bạn đặt (${money(intent.preferredPayment)}) và khả năng theo ngưỡng nợ/thu nhập lập kế hoạch (${money(effective.capacity)}). Nếu trả đúng mức này, dòng tiền còn ${money(effective.remaining)}/tháng` +
+              (effective.projectedDebtRatio === null
+                ? '.'
+                : ` và tỷ lệ nợ/thu nhập khoảng ${num(effective.projectedDebtRatio, input.locale)}%.`),
+            `Your budget for a new loan is ${money(effective.budget)}/month, the lower of your maximum payment (${money(intent.preferredPayment)}) and the planning debt-to-income capacity (${money(effective.capacity)}). Paying exactly this leaves ${money(effective.remaining)}/month` +
+              (effective.projectedDebtRatio === null
+                ? '.'
+                : ` and a debt-to-income ratio of about ${num(effective.projectedDebtRatio, input.locale)}%.`),
+          )
+        : say(
+            `Dòng tiền trước khoản vay mới là ${money(effective.cashFlow)}/tháng; khả năng trả thêm theo ngưỡng nợ/thu nhập lập kế hoạch là ${money(effective.capacity)}/tháng.`,
+            `Cash flow before a new loan is ${money(effective.cashFlow)}/month; the planning debt-to-income capacity is ${money(effective.capacity)}/month.`,
+          )
+      : null;
+  const profileLine = profile.profile
+    ? say(
+        `Mình đang dùng hồ sơ hiện tại: thu nhập ${money(profile.profile.income)}/tháng, chi phí ${money(profile.profile.expenses)}/tháng, trả nợ ${money(profile.profile.debt)}/tháng.`,
+        `I am using your current figures: income ${money(profile.profile.income)}/month, expenses ${money(profile.profile.expenses)}/month, debt payments ${money(profile.profile.debt)}/month.`,
+      )
+    : null;
   const summaryAnswer = summaryFacts.length
     ? say('Bạn đã nêu: ', 'You shared: ') +
       summaryFacts.join('; ') +
       '. ' +
-      say(
-        'Phần ngân sách bên dưới chỉ dựa trên các số này và chưa gồm kỳ trả vay mới.',
-        'The budget below uses only these figures and excludes a new loan payment.',
-      )
+      (budgetLine ??
+        say(
+          'Phần ngân sách bên dưới chỉ dựa trên các số này và chưa gồm kỳ trả vay mới.',
+          'The budget below uses only these figures and excludes a new loan payment.',
+        ))
     : say(
         'Mình chưa có đủ số liệu ngân sách để tổng hợp.',
         'I do not yet have enough budget information to summarize.',
@@ -1409,15 +1631,7 @@ async function renderAnalysis(
           'I calculated monthly cash flow from the loan schedule and your stated assumptions. Review the comparison, especially shortfalls and unknown fees.',
         )
       : matchingBlock
-        ? matchingBlock.result.outcome === 'no_suitable_loan'
-          ? say(
-              'Chưa thể xác nhận khoản vay phù hợp từ dữ liệu công bố hiện có. Bảng bên dưới nêu rõ điều kiện, chi phí và thông tin còn thiếu cho từng ứng viên.',
-              'The current published data cannot confirm a suitable loan. The breakdown shows conditions, costs and missing information for each candidate.',
-            )
-          : say(
-              'Mình đã xếp hạng theo ngân sách, tổng chi phí, sức chịu đựng tài chính, kỳ hạn và mức đầy đủ thông tin. Đây không phải kết quả xét duyệt.',
-              'I ranked the products by affordability, total cost, resilience, term and information quality. This is not a lending decision.',
-            )
+        ? matchingAnswer(matchingBlock.result, input.prompt, effective?.budget, say, money)
         : wantsProfileUpdate
           ? say(
               'Mình đã chuẩn bị thông tin hồ sơ để bạn kiểm tra. Chỉ cập nhật sau khi bạn xác nhận.',
@@ -1433,16 +1647,17 @@ async function renderAnalysis(
                   'Mình đã tính lịch theo dữ liệu và giả định bên dưới. Hãy xem riêng kỳ cao nhất, tổng gốc và lãi, phí còn thiếu và tiền còn lại mỗi tháng.',
                   'I calculated a schedule using the inputs below. Review the highest installment, principal and interest, unknown fees and monthly cash remaining separately.',
                 )
-            : shouldAssess
-              ? (acknowledgment ??
-                  say('Mình đang giữ các thông tin bạn đã nêu.', 'I kept the facts you shared.')) +
-                (profile.profile
-                  ? say(
-                      ' Phần ngân sách bên dưới dùng các số liệu đó.',
-                      ' The budget below uses those figures.',
-                    )
-                  : '')
-              : localGeneralFallback(input.prompt, input.locale);
+            : stressAnswer
+              ? stressAnswer
+              : shouldAssess
+                ? [acknowledgment, budgetLine ?? (acknowledgment ? null : profileLine)]
+                    .filter(Boolean)
+                    .join(' ') ||
+                  say(
+                    'Mình chưa có đủ số liệu để trả lời câu này. Bạn cho mình biết thông tin còn thiếu ở bên dưới nhé.',
+                    'I do not have enough figures to answer this yet. Please share the missing details below.',
+                  )
+                : localGeneralFallback(input.prompt, input.locale);
   // The transport caps payloads. Prioritize typed calculations and missing
   // inputs if someone asks about many things in a single message.
   const coreCount = out.filter(({ kind }) => kind !== 'notice').length;

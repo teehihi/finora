@@ -696,8 +696,12 @@ function Block({
           label={t(
             value.basis === 'profile' ? 'intelligenceProfileBasis' : 'intelligenceProvidedBasis',
           )}
-          title={t('intelligenceAffordability')}
-          figure={money(value.monthlyCapacity)}
+          title={t(
+            value.effectiveBudget === undefined
+              ? 'intelligenceAffordability'
+              : 'intelligenceEffectiveBudget',
+          )}
+          figure={money(value.effectiveBudget ?? value.monthlyCapacity)}
           figureLabel={t('perMonth')}
           emphasis
         >
@@ -715,6 +719,28 @@ function Block({
                 label: t('ratio'),
                 value: value.debtRatio === null ? t('unknown') : percent(value.debtRatio / 100),
               },
+              ...(value.effectiveBudget === undefined || value.preferredPayment === undefined
+                ? []
+                : [
+                    { label: t('intelligenceDtiCapacity'), value: money(value.monthlyCapacity) },
+                    {
+                      label: t('intelligencePreferredLimit'),
+                      value: money(value.preferredPayment),
+                    },
+                    {
+                      label: t('intelligenceAfterBudget'),
+                      value: money(value.remainingAfterBudget ?? value.cashFlow),
+                      warning: (value.remainingAfterBudget ?? 0) < 0,
+                    },
+                    ...(value.projectedDebtRatio == null
+                      ? []
+                      : [
+                          {
+                            label: t('intelligenceProjectedRatio'),
+                            value: percent(value.projectedDebtRatio / 100),
+                          },
+                        ]),
+                  ]),
               ...(value.emergencyMonths == null
                 ? []
                 : [

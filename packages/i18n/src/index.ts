@@ -242,6 +242,21 @@ const copy = {
   home: ['Tổng quan', 'Overview'],
   explore: ['Khám phá', 'Explore'],
   ai: ['Finora AI', 'Finora AI'],
+  intelligenceSourceClaude: ['Trả lời bởi Claude', 'Answered by Claude'],
+  intelligenceSourceOpenAI: ['Trả lời bởi OpenAI', 'Answered by OpenAI'],
+  intelligenceSourceLocal: ['Finora tính toán cục bộ', 'Finora local calculation'],
+  intelligenceSourceFallbackTimeout: [
+    'Claude không phản hồi kịp, Finora trả lời cục bộ',
+    'Claude did not respond in time; answered locally',
+  ],
+  intelligenceSourceFallbackValidation: [
+    'Câu trả lời của Claude chưa qua kiểm tra số liệu, Finora trả lời cục bộ',
+    'Claude’s answer failed the figure check; answered locally',
+  ],
+  intelligenceSourceFallbackError: [
+    'Claude gặp lỗi, Finora trả lời cục bộ',
+    'Claude returned an error; answered locally',
+  ],
   loans: ['Khoản vay', 'My loans'],
   profile: ['Hồ sơ', 'Profile'],
   signIn: ['Đăng nhập', 'Sign in'],
@@ -614,6 +629,20 @@ const copy = {
   intelligenceProfileBasis: ['Theo hồ sơ của bạn', 'From your financial profile'],
   intelligenceProvidedBasis: ['Theo dữ liệu bạn cung cấp', 'From the information you entered'],
   intelligenceCashFlow: ['Dòng tiền còn lại mỗi tháng', 'Remaining monthly cash flow'],
+  intelligenceEffectiveBudget: [
+    'Ngân sách trả khoản vay mới mỗi tháng',
+    'Monthly budget for a new loan payment',
+  ],
+  intelligenceDtiCapacity: [
+    'Theo ngưỡng nợ/thu nhập lập kế hoạch',
+    'From the planning debt-to-income limit',
+  ],
+  intelligencePreferredLimit: ['Mức trả tối đa bạn đặt', 'Your maximum monthly payment'],
+  intelligenceAfterBudget: [
+    'Dòng tiền còn lại nếu trả đúng mức này',
+    'Cash flow left after paying this amount',
+  ],
+  intelligenceProjectedRatio: ['Tỷ lệ nợ/thu nhập dự kiến', 'Projected debt-to-income'],
   intelligenceScenarios: ['Kịch bản trả nợ', 'Repayment scenario'],
   intelligenceOffers: ['Điều kiện công khai để đối chiếu', 'Public terms to compare'],
   intelligenceOffersView: ['Xem điều kiện và nguồn', 'Show terms and sources'],

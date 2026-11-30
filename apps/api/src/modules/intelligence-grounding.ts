@@ -72,6 +72,15 @@ export function providerContext(
       monthlyExpenses: budget.expenses,
       existingMonthlyDebt: budget.debt,
       monthlyCashBeforeNewPayment: budget.cashFlow,
+      planningCapacityForNewPayment: budget.monthlyCapacity,
+      ...(budget.effectiveBudget !== undefined
+        ? {
+            userMaximumMonthlyPayment: budget.preferredPayment,
+            effectiveBudgetForNewPayment: budget.effectiveBudget,
+            cashLeftAtEffectiveBudget: budget.remainingAfterBudget,
+            projectedDebtToIncomePercent: budget.projectedDebtRatio,
+          }
+        : {}),
     },
     paymentBudget: paymentBudget && {
       monthlyPayment: paymentBudget.monthlyPayment,

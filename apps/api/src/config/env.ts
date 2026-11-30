@@ -64,7 +64,9 @@ const schema = z
       .regex(/^[\w.:-]{1,160}$/)
       .default('claude-sonnet-5'),
     ANTHROPIC_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(12000),
-    ANTHROPIC_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(16).max(4096).default(1024),
+    // Compatible gateways may emit thinking blocks even when thinking is disabled; they
+  // count toward max_tokens, so 1024 truncated Vietnamese answers (stop_reason=max_tokens).
+  ANTHROPIC_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(16).max(4096).default(2048),
     ANTHROPIC_RETRY_COUNT: z.coerce.number().int().min(0).max(3).default(1),
     ANTHROPIC_RETRY_DELAY_MS: z.coerce.number().int().min(0).max(2000).default(250),
     FINORA_AI_TIMEOUT_MS: z.coerce.number().int().min(5000).max(60000).default(24000),

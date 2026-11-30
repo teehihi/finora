@@ -28,10 +28,17 @@ export function simulate(raw: LoanInput): Estimate {
   let balance = principal,
     interestSum = new D(0);
   const schedule: Payment[] = [];
+  // Flat interest is contractually P × r × n. Per-period rounding is settled in the
+  // final installment so the total never drifts from that amount.
+  const flatInterestTotal = dong(principal.times(rate).times(input.months));
   for (let i = 0; i < input.months; i++) {
-    const interest = dong((input.method === 'flat' ? principal : balance).times(rate));
+    const last = i === input.months - 1;
+    const interest =
+      input.method === 'flat' && last
+        ? flatInterestTotal.minus(interestSum)
+        : dong((input.method === 'flat' ? principal : balance).times(rate));
     const planned = input.method === 'annuity' ? installment.minus(interest) : equalPrincipal;
-    const paid = i === input.months - 1 ? balance : D.min(balance, D.max(0, planned));
+    const paid = last ? balance : D.min(balance, D.max(0, planned));
     balance = balance.minus(paid);
     interestSum = interestSum.plus(interest);
     schedule.push({

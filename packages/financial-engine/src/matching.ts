@@ -54,7 +54,17 @@ export function matchLoans(
   const { request, profile } = loanMatchInputSchema.parse(raw);
   const policy = matchPolicySchema.parse(proposedPolicy);
   const incomeStressPercent = request.incomeStressPercent ?? policy.incomeStressPercent;
-  const monthly = profile ? affordability(profile, policy.affordabilityTarget).monthlyBudget : null;
+  const planning = profile
+    ? affordability(profile, policy.affordabilityTarget).monthlyBudget
+    : null;
+  // Every stated hard limit applies: the planning capacity and the user's own ceiling.
+  const ceiling = request.maxMonthlyPayment;
+  const monthly =
+    planning === null
+      ? (ceiling ?? null)
+      : ceiling === undefined
+        ? planning
+        : Math.min(planning, ceiling);
   const entries = products.map((product) => {
     const conditions: LoanMatchEntry['conditions'] = [
       {

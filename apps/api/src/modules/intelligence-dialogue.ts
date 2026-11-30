@@ -48,6 +48,12 @@ const concepts = {
     vi: 'Lãi kép được tính trên cả tiền gốc và phần lãi đã phát sinh. Hợp đồng vay có thể dùng cách tính khác.',
     en: 'Compound interest applies to both principal and previously accrued interest. A loan agreement may use a different method.',
   },
+  unknownFee: {
+    pattern:
+      /\b(?:(?:khong|chua) (?:cong bo|neu|ghi|niem yet|cho biet)|khong ro|chua ro|khong biet|chua biet|undisclosed|unknown|not (?:disclosed|stated|published)).{0,40}\b(?:phi|fees?|bao hiem|insurance)\b|\b(?:phi|fees?|bao hiem|insurance)\b.{0,40}\b(?:(?:khong|chua) (?:cong bo|neu|ghi|niem yet)|undisclosed|not (?:disclosed|stated|published))\b/u,
+    vi: 'Không. Phí không được công bố là phí chưa biết, không có nghĩa là bằng 0. Finora không tính khoản đó là 0 và không xếp hạng tổng chi phí khi còn phí chưa biết. Hãy hỏi bên cho vay biểu phí bằng văn bản, gồm phí bảo hiểm có bắt buộc hay không, thu một lần hay trừ vào tiền giải ngân.',
+    en: 'No. An undisclosed fee is unknown, not zero. Finora does not count it as zero and does not rank total cost while a fee is unknown. Ask the lender for the written fee schedule, including whether insurance is mandatory and whether it is charged upfront or deducted from the disbursement.',
+  },
   fees: {
     pattern: /\b(?:phi|fees?)\b/u,
     vi: 'Phí là khoản thu riêng ngoài tiền gốc và lãi. Hãy xem biểu phí và hợp đồng cụ thể để biết khoản nào áp dụng.',
@@ -88,6 +94,7 @@ function conceptOf(question: string) {
     'reducing',
     'apr',
     'compound',
+    'unknownFee',
     'budget',
     'spending',
     'fees',
@@ -129,6 +136,8 @@ const publicQuestions: Record<Concept, string> = {
   apr: 'Explain what APR means and how to use it when comparing loan costs.',
   compound:
     'Explain compound interest conceptually, without making assumptions about loan contract terms.',
+  unknownFee:
+    'Explain why a loan fee or insurance charge that a lender has not disclosed must be treated as unknown rather than zero, and what the borrower should ask the lender.',
   fees: 'Explain what loan fees are and where a consumer can find which ones apply.',
   term: 'Explain what a loan term is and why payment size and total cost should both be compared.',
 };
@@ -138,7 +147,7 @@ export function publicDialogueQuestion(dialogue: Dialogue | undefined) {
   if (
     !dialogue.fromHistory &&
     !dialogue.style &&
-    !['budgetChoices', 'spending', 'budget'].includes(dialogue.concept)
+    !['budgetChoices', 'spending', 'budget', 'unknownFee'].includes(dialogue.concept)
   )
     return undefined;
   // Outbound context is deliberately limited to a code-owned generic question.
@@ -200,6 +209,14 @@ export function dialogueQuestion(
   }
   if (concepts.budgetChoices.pattern.test(question))
     return { kind: 'education', concept: 'budgetChoices' };
+  // A conceptual question about an undisclosed charge must not start profile intake.
+  if (
+    concepts.unknownFee.pattern.test(question) &&
+    /\b(?:dung khong|phai khong|co phai|bang 0|bang khong|la 0|mien phi|zero|free|right|is it|does that mean|co nghia)\b/u.test(
+      question,
+    )
+  )
+    return { kind: 'education', concept: 'unknownFee' };
   if (
     concepts.spending.pattern.test(question) &&
     /\b(?:hop ly|qua nhieu|reasonable|too much)\b/u.test(question) &&
