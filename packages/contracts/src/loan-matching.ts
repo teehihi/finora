@@ -28,6 +28,8 @@ export const loanMatchRequestSchema = z.strictObject({
   category: publicLoanCategorySchema.optional(),
   savings: money.optional(),
   reserveMonths: z.number().int().min(0).max(24).optional(),
+  // The user's own hard ceiling for a new monthly payment. 0 is a real limit.
+  maxMonthlyPayment: money.optional(),
   incomeStressPercent: z.number().int().min(0).max(80).optional(),
 });
 export type LoanMatchRequest = z.infer<typeof loanMatchRequestSchema>;

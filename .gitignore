@@ -20,3 +20,6 @@ apps/app/android/
 
 # Originals are preserved under apps/app/assets/brand.
 /Resource/
+
+# Local QA evidence (synthetic accounts only)
+.qa/

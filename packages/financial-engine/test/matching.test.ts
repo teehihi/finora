@@ -172,3 +172,84 @@ describe('deterministic loan matching', () => {
     expect(result.ranked[0].suitability).toBe('unsuitable');
   });
 });
+
+describe('user maximum monthly payment (Phase 2 ground truth)', () => {
+  // Synthetic, internally consistent 12-month flat-rate fixtures for 20,000,000 VND.
+  const flat = (annual: number) => ({
+    rate: {
+      advertised: null,
+      min: annual,
+      max: annual,
+      period: 'year' as const,
+      basis: 'flat' as const,
+    },
+    method: 'flat' as const,
+  });
+  const a = product('fixture-a', flat(8)); // 1,800,000/month, 21,600,000 total
+  const c = product('fixture-c', flat(24)); // 2,066,667/month: above the 2,000,000 ceiling
+  const d = product('fixture-d', { ...flat(10), method: null, insuranceFee: null });
+  const user = { income: 12_000_000, expenses: 7_000_000, debt: 500_000 };
+  const twelve = { amount: 20_000_000, months: 12, category: 'personal' as const };
+
+  it('matches the fixture schedules with independently computed values', () => {
+    const result = matchLoans(
+      { request: { ...twelve, maxMonthlyPayment: 2_000_000 }, profile: user },
+      [a],
+    );
+    const entry = result.ranked[0];
+    // 20,000,000 × 8% × 1 year = 1,600,000 interest; (20,000,000 + 1,600,000) / 12 = 1,800,000.
+    expect(entry.repayment?.peakPayment).toBe(1_800_000);
+    expect(entry.repayment?.totalKnown).toBe(21_600_000);
+    expect(entry.repayment?.monthlyBudget).toBe(2_000_000);
+    expect(entry.suitability).toBe('suitable');
+  });
+
+  it('applies the user ceiling as a hard constraint before scoring', () => {
+    const limited = matchLoans(
+      { request: { ...twelve, maxMonthlyPayment: 2_000_000 }, profile: user },
+      [a, c, d],
+    );
+    const byId = Object.fromEntries(limited.ranked.map((entry) => [entry.productId, entry]));
+    expect(byId['fixture-c'].hardConstraints).toContain('budget_exceeded');
+    expect(byId['fixture-c'].suitability).toBe('unsuitable');
+    expect(byId['fixture-d'].suitability).toBe('insufficient_information');
+    expect(byId['fixture-d'].repayment).toBeNull();
+    expect(limited.suitableIds).toEqual(['fixture-a']);
+    // Without the ceiling the planning capacity (3,700,000) admits product C.
+    const open = matchLoans({ request: twelve, profile: user }, [a, c, d]);
+    expect(open.suitableIds).toContain('fixture-c');
+    expect(
+      open.ranked.find((entry) => entry.productId === 'fixture-c')?.repayment?.monthlyBudget,
+    ).toBe(3_700_000);
+  });
+
+  it('treats an explicit zero ceiling as a real limit and is reproducible', () => {
+    const zero = matchLoans({ request: { ...twelve, maxMonthlyPayment: 0 }, profile: user }, [
+      a,
+      c,
+    ]);
+    expect(zero.suitableIds).toEqual([]);
+    expect(zero.ranked.every((entry) => entry.hardConstraints.includes('budget_exceeded'))).toBe(
+      true,
+    );
+    const again = matchLoans(
+      { request: { ...twelve, maxMonthlyPayment: 2_000_000 }, profile: user },
+      [d, c, a],
+    );
+    expect(again).toEqual(
+      matchLoans({ request: { ...twelve, maxMonthlyPayment: 2_000_000 }, profile: user }, [
+        a,
+        c,
+        d,
+      ]),
+    );
+  });
+
+  it('uses the ceiling when no profile is available', () => {
+    const result = matchLoans(
+      { request: { ...twelve, maxMonthlyPayment: 2_000_000 }, profile: null },
+      [c],
+    );
+    expect(result.ranked[0].hardConstraints).toContain('budget_exceeded');
+  });
+});

@@ -246,24 +246,42 @@ export function continueIntent(
         (!current.purpose || current.purpose === previous.purpose) &&
         (previous.months !== undefined || previous.annualRate !== undefined))),
   );
-  const prior = continues ? previous : undefined;
-  const priorStress = current.resetStress ? undefined : prior;
+  // Conversation facts are canonical for the conversation: the user's budget and
+  // the loan plan under discussion remain in force until the user changes them.
+  // Only a different loan (new amount or purpose) starts a fresh plan, and only an
+  // explicit what-if follow-up inherits earlier hypothetical stress assumptions.
+  const startsNewLoan = Boolean(
+    previous &&
+    ((current.principal !== undefined &&
+      previous.principal !== undefined &&
+      current.principal !== previous.principal &&
+      current.principalDelta === undefined) ||
+      (current.purpose !== undefined &&
+        previous.purpose !== undefined &&
+        current.purpose !== previous.purpose)),
+  );
+  const keepsPlan = Boolean(previous && (continues || !startsNewLoan));
+  const prior = keepsPlan ? previous : undefined;
+  const budgetPrior = previous;
+  const priorStress = current.resetStress || !explicitFollow ? undefined : prior;
   const updatesExpenseStress =
     current.extraExpense !== undefined || current.expenseRisePercent !== undefined;
-  const mergedStatus = { ...prior?.amountStatus, ...current.amountStatus };
+  const budgetStatus = { ...budgetPrior?.amountStatus };
+  if (!prior) delete budgetStatus.principal;
+  const mergedStatus = { ...budgetStatus, ...current.amountStatus };
   const intent: Intent = {
     ...current,
-    income: current.income ?? prior?.income,
-    incomeStability: current.incomeStability ?? prior?.incomeStability,
-    expenses: current.expenses ?? prior?.expenses,
-    essentialExpenses: current.essentialExpenses ?? prior?.essentialExpenses,
-    debt: current.debt ?? prior?.debt,
-    savings: current.savings ?? prior?.savings,
-    currentSavings: current.currentSavings ?? prior?.currentSavings,
-    minimumReserve: current.minimumReserve ?? prior?.minimumReserve,
+    income: current.income ?? budgetPrior?.income,
+    incomeStability: current.incomeStability ?? budgetPrior?.incomeStability,
+    expenses: current.expenses ?? budgetPrior?.expenses,
+    essentialExpenses: current.essentialExpenses ?? budgetPrior?.essentialExpenses,
+    debt: current.debt ?? budgetPrior?.debt,
+    savings: current.savings ?? budgetPrior?.savings,
+    currentSavings: current.currentSavings ?? budgetPrior?.currentSavings,
+    minimumReserve: current.minimumReserve ?? budgetPrior?.minimumReserve,
     amountStatus: Object.keys(mergedStatus).length ? mergedStatus : undefined,
-    reserveMonths: current.reserveMonths ?? prior?.reserveMonths,
-    preferredPayment: current.preferredPayment ?? prior?.preferredPayment,
+    reserveMonths: current.reserveMonths ?? budgetPrior?.reserveMonths,
+    preferredPayment: current.preferredPayment ?? budgetPrior?.preferredPayment,
     incomeCut: current.incomeCut ?? priorStress?.incomeCut,
     extraExpense: updatesExpenseStress ? current.extraExpense : priorStress?.extraExpense,
     expenseRisePercent: updatesExpenseStress

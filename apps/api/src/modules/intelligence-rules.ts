@@ -67,7 +67,7 @@ function moneyAfterDetail(prompt: string, label: string): AmountDetail | undefin
   const r = new RegExp(
     '(?:^|[^a-z0-9])(?:' +
       label +
-      ')\\s*(?:(?:la|doi thanh|thay doi thanh|cap nhat thanh|khoang|tam|gan|it nhat|chinh xac|changed to|about|approximately|of|:|=)\\s*)*' +
+      ')\\s*(?:(?:la|(?:doi|thay doi|cap nhat|sua|chinh)(?: lai)? thanh|thanh|con|ve|bay gio|gio|hien tai|hien|khoang|tam|gan|it nhat|chinh xac|changed to|is now|now|to|about|approximately|of|:|=)\\s*)*' +
       amountPattern,
   ).exec(prompt);
   if (!r?.[1]) return undefined;
@@ -310,7 +310,7 @@ export function interpret(prompt: string): Intent {
     inputIssues.push('months');
   const incomeDetail = moneyAfterDetail(
     s,
-    '(?:(?:doi|sua|cap nhat) (?:thu nhap|luong)(?: cua toi)? thanh)|luong(?: cua toi)?(?: moi thang| hang thang)?|thu nhap(?: cua toi)?(?: moi thang| hang thang)?|monthly income|income',
+    '(?:(?:doi|sua|cap nhat|chinh)(?: lai)? (?:thu nhap|luong)(?: cua toi)?(?: moi thang| hang thang)? thanh)|luong(?: cua toi)?(?: moi thang| hang thang)?|thu nhap(?: cua toi)?(?: moi thang| hang thang)?|monthly income|income',
   );
   const expenseDetail = moneyAfterDetail(
     s,
@@ -517,19 +517,52 @@ export function scenarioInput(
     firstDue: existing?.firstDue ?? firstDue,
   });
 }
+/**
+ * The repayment budget that may actually be spent on a new loan: the planning
+ * DTI/cash-flow capacity, further limited by the user's own maximum payment.
+ * An explicit 0 limit is a real limit; undefined means the user set none.
+ */
+export function effectiveRepaymentBudget(profile: Profile, preferredPayment?: number) {
+  const calc = financialTools.analyzeFinancialProfile(profile);
+  const budget =
+    preferredPayment === undefined
+      ? calc.monthlyBudget
+      : Math.min(calc.monthlyBudget, preferredPayment);
+  const cashFlow = profile.income - profile.debt - profile.expenses;
+  return {
+    capacity: calc.monthlyBudget,
+    budget,
+    cashFlow,
+    remaining: cashFlow - budget,
+    projectedDebtRatio:
+      profile.income > 0
+        ? Math.round(((profile.debt + budget) / profile.income) * 10_000) / 100
+        : null,
+  };
+}
 export function toAffordability(
   profile: Profile,
   basis: 'user' | 'profile',
   savings?: number,
+  preferredPayment?: number,
 ): IntelligenceBlock {
   const calc = financialTools.analyzeFinancialProfile(profile);
+  const effective = effectiveRepaymentBudget(profile, preferredPayment);
   return {
     kind: 'affordability',
     ...profile,
     basis,
-    cashFlow: profile.income - profile.debt - profile.expenses,
+    cashFlow: effective.cashFlow,
     monthlyCapacity: calc.monthlyBudget,
     debtRatio: calc.debtToIncome,
+    ...(preferredPayment !== undefined
+      ? {
+          preferredPayment,
+          effectiveBudget: effective.budget,
+          remainingAfterBudget: effective.remaining,
+          projectedDebtRatio: effective.projectedDebtRatio,
+        }
+      : {}),
     emergencyMonths:
       savings !== undefined && profile.expenses + profile.debt > 0
         ? Math.round((savings / (profile.expenses + profile.debt)) * 10) / 10

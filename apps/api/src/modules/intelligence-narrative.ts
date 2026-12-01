@@ -33,6 +33,28 @@ export function evidenceFromAnalysis(
             ? `Dòng tiền trước khoản vay mới là ${amount(block.cashFlow)} ₫/tháng.`
             : `Cash flow before the new loan is ${amount(block.cashFlow)} VND per month.`,
         },
+        ...(block.effectiveBudget === undefined || block.preferredPayment === undefined
+          ? []
+          : [
+              {
+                provenance: 'VERIFIED_TOOL_RESULT' as const,
+                text: vi
+                  ? `Ngân sách cho khoản vay mới là ${amount(block.effectiveBudget)} ₫/tháng.`
+                  : `The budget for a new loan payment is ${amount(block.effectiveBudget)} VND per month.`,
+              },
+              {
+                provenance: 'USER_PROVIDED' as const,
+                text: vi
+                  ? `Mức trả tối đa bạn đặt là ${amount(block.preferredPayment)} ₫/tháng.`
+                  : `Your maximum monthly payment is ${amount(block.preferredPayment)} VND.`,
+              },
+              {
+                provenance: 'VERIFIED_TOOL_RESULT' as const,
+                text: vi
+                  ? `Khả năng trả thêm theo ngưỡng nợ/thu nhập lập kế hoạch là ${amount(block.monthlyCapacity)} ₫/tháng.`
+                  : `The planning debt-to-income capacity is ${amount(block.monthlyCapacity)} VND per month.`,
+              },
+            ]),
       ];
     if (block.kind === 'scenario')
       return [
@@ -132,7 +154,10 @@ export function validateNarrative(
     }
     return { text, reason: null };
   }
-  if (/\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd|dong)\b/u.test(normalized))
+  // Conceptual answers may say a fee is "not 0"; a bare zero asserts no amount.
+  const numeric =
+    mode === 'education' ? normalized.replace(/(?<![\p{N}.,])0(?![\p{N}.,%₫])/gu, '') : normalized;
+  if (/\p{N}|[₫$€£%]|\b(?:trieu|nghin|million|thousand|vnd|dong)\b/u.test(numeric))
     return reject('unverified_amount');
   if (mode === 'education') {
     if (

@@ -159,7 +159,7 @@ export class AnthropicIntelligenceProvider {
     this.#model = config.model;
     this.#baseUrl = baseUrl(config.baseUrl ?? 'https://api.anthropic.com');
     this.#timeoutMs = boundedInteger(config.timeoutMs, 12_000, 1_000, 30_000);
-    this.#maxOutputTokens = boundedInteger(config.maxOutputTokens, 1024, 16, 4_096);
+    this.#maxOutputTokens = boundedInteger(config.maxOutputTokens, 2048, 16, 4_096);
     this.#retryCount = boundedInteger(config.retryCount, 1, 0, 3);
     this.#retryDelayMs = boundedInteger(config.retryDelayMs, 250, 0, 2_000);
   }

@@ -87,6 +87,13 @@ export const intelligenceBlockSchema = z.discriminatedUnion('kind', [
       emergencyMonths: z.number().nonnegative().nullable().optional(),
       debtRatio: z.number().nonnegative().nullable(),
       basis: z.enum(['profile', 'user']),
+      // Optional so cards stored before the effective-budget fields stay readable.
+      // monthlyCapacity is the DTI/cash-flow capacity; effectiveBudget applies every
+      // stated hard limit, including the user's own maximum monthly repayment.
+      preferredPayment: outputMoney.optional(),
+      effectiveBudget: outputMoney.optional(),
+      remainingAfterBudget: signedMoney.optional(),
+      projectedDebtRatio: z.number().nonnegative().nullable().optional(),
     })
     .strict(),
   z
