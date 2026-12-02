@@ -9,6 +9,10 @@ describe('authentication return paths', () => {
       ['/loans', { pane: 'simulations' }, '/loans?pane=simulations'],
       ['/loans', { pane: 'schedule' }, '/loans?pane=schedule'],
       ['/saved/owned-example', {}, '/saved/owned-example'],
+      ['/notifications', {}, '/notifications'],
+      ['/twin/owned-example', {}, '/twin/owned-example'],
+      ['/prepare/owned-example', { period: '1' }, '/prepare/owned-example?period=1'],
+      ['/prepare/owned-example', { period: '360' }, '/prepare/owned-example?period=360'],
       ['/profile/personal', { oauth: 'link-error' }, '/profile/personal'],
       ['/profile/finance', {}, '/profile/finance'],
       ['/profile/health', {}, '/profile/health'],
@@ -38,6 +42,13 @@ describe('authentication return paths', () => {
     expect(workspaceAuthReturn('/loans', { pane: 'simulations', mode: 'sample' })).toBe(
       '/loans?pane=simulations',
     );
+    expect(workspaceAuthReturn('/prepare/owned-example', { period: '6', amount: '80000000' })).toBe(
+      '/prepare/owned-example?period=6',
+    );
+    expect(workspaceAuthReturn('/prepare/owned-example', { period: ['1', '2'] })).toBe(
+      '/repayments',
+    );
+    expect(workspaceAuthReturn('/prepare/owned-example', {})).toBe('/repayments');
   });
 
   it.each(
@@ -54,6 +65,14 @@ describe('authentication return paths', () => {
       '/simulate/custom?handoff=example',
       '/saved/../profile',
       '/saved/%2e%2e',
+      '/prepare/owned-example',
+      '/prepare/owned-example?period=0',
+      '/prepare/owned-example?period=06',
+      '/prepare/owned-example?period=361',
+      '/prepare/owned-example?period=1&period=2',
+      '/prepare/owned-example?period=1&amount=80000000',
+      '/prepare/../profile?period=1',
+      '/twin/../notifications',
       '/profile\n',
       '/profile/invalid',
       '/profile/personal?email=someone@example.test',
