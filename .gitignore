@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 !**/.env.production.example
+!**/.env.production.api.example
 .expo/
 .turbo/
 dist/
@@ -23,3 +24,5 @@ apps/app/android/
 
 # Local QA evidence (synthetic accounts only)
 .qa/
+.vercel
+/ios/

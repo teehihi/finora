@@ -1,0 +1,4 @@
+{$FINORA_API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}

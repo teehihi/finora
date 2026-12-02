@@ -28,6 +28,7 @@ async function load(overrides: Record<string, string> = {}) {
     OPENAI_API_KEY: '',
     GOOGLE_CLIENT_SECRET: '',
     APPLE_CLIENT_SECRET: '',
+    SMTP_USER: '',
     SMTP_PASSWORD: '',
     ...base,
     ...overrides,
