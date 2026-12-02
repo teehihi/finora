@@ -242,21 +242,6 @@ const copy = {
   home: ['Tổng quan', 'Overview'],
   explore: ['Khám phá', 'Explore'],
   ai: ['Finora AI', 'Finora AI'],
-  intelligenceSourceClaude: ['Trả lời bởi Claude', 'Answered by Claude'],
-  intelligenceSourceOpenAI: ['Trả lời bởi OpenAI', 'Answered by OpenAI'],
-  intelligenceSourceLocal: ['Finora tính toán cục bộ', 'Finora local calculation'],
-  intelligenceSourceFallbackTimeout: [
-    'Claude không phản hồi kịp, Finora trả lời cục bộ',
-    'Claude did not respond in time; answered locally',
-  ],
-  intelligenceSourceFallbackValidation: [
-    'Câu trả lời của Claude chưa qua kiểm tra số liệu, Finora trả lời cục bộ',
-    'Claude’s answer failed the figure check; answered locally',
-  ],
-  intelligenceSourceFallbackError: [
-    'Claude gặp lỗi, Finora trả lời cục bộ',
-    'Claude returned an error; answered locally',
-  ],
   loans: ['Khoản vay', 'My loans'],
   profile: ['Hồ sơ', 'Profile'],
   signIn: ['Đăng nhập', 'Sign in'],

@@ -836,7 +836,6 @@ function Desk({
                   prompt={row.prompt}
                   answer={row.answer}
                   blocks={row.blocks}
-                  routing={row.routing}
                   followUp={
                     index === historyRows.length - 1 &&
                     !current &&
@@ -860,7 +859,6 @@ function Desk({
                   prompt={current.request.prompt}
                   answer={current.answer}
                   blocks={current.blocks}
-                  routing={current.routing}
                   followUp={current.stage === 'done' && !prompt.trim() ? fill : undefined}
                 />
                 {current.stage === 'sending' && !current.blocks.length ? (
@@ -1062,35 +1060,21 @@ function Desk({
   );
 }
 
-/** Which engine produced the text actually shown for this turn. */
-export function answerSourceKey(routing: IntelligenceRouting | undefined) {
-  if (!routing) return null;
-  if (routing.effectiveProvider === 'anthropic') return 'intelligenceSourceClaude' as const;
-  if (routing.effectiveProvider === 'openai') return 'intelligenceSourceOpenAI' as const;
-  if (routing.fallbackReason === 'timeout') return 'intelligenceSourceFallbackTimeout' as const;
-  if (routing.fallbackReason === 'invalid_response')
-    return 'intelligenceSourceFallbackValidation' as const;
-  if (routing.fallbackReason) return 'intelligenceSourceFallbackError' as const;
-  return 'intelligenceSourceLocal' as const;
-}
 function Turn({
   prompt,
   answer,
   blocks,
   turnId,
-  routing,
   followUp,
 }: {
   prompt: string;
   answer: string;
   blocks: IntelligenceBlock[];
   turnId?: string;
-  routing?: IntelligenceRouting;
   followUp?: (value: string) => void;
 }) {
   const { t, colors: c } = useDesign();
   const { width } = useWindowDimensions();
-  const source = answerSourceKey(routing);
   return (
     <View style={{ gap: 13, minWidth: 0 }}>
       <View
@@ -1109,16 +1093,11 @@ function Turn({
       </View>
       {answer || blocks.length ? (
         <View style={{ gap: 9 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <FinAvatar />
             <Text small bold style={{ color: c.primary }}>
               {t('ai')}
             </Text>
-            {source ? (
-              <Text small muted style={{ flexShrink: 1 }}>
-                {'· ' + t(source)}
-              </Text>
-            ) : null}
           </View>
           {answer ? (
             <View
