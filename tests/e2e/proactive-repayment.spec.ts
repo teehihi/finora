@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createLegacyAccount } from './legacy-fixture';
 
 const base = 'http://localhost:3000/api';
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 async function mailMessages(request: APIRequestContext, address: string) {
   const query = new URLSearchParams({ query: `to:${address}`, limit: '20' });
   const response = await request.get(`${inbox}/api/v1/search?${query}`);

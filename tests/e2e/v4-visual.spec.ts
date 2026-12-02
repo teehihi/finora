@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { syntheticLoanOfferPdf } from '../../apps/app/src/features/documents/fixture';
 import { createLegacyAccount } from './legacy-fixture';
 
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 const captureDirectory = process.env.FINORA_V4_CAPTURE_DIR;
 const signatureCapture = process.env.FINORA_V5_EXTRA === '1';
 const designFirst = process.env.FINORA_DESIGN_FIRST === '1';
@@ -97,14 +98,12 @@ test('capture every major Finora route with real local fixtures', async ({ page 
   await expect(page.getByRole('heading', { name: 'Kiểm tra email' })).toBeVisible();
   for (const width of [390, 1440]) await capture('otp', width);
   const findCode = async () => {
-    const response = await page.request.get('http://127.0.0.1:8025/api/v1/search', {
+    const response = await page.request.get(inbox + '/api/v1/search', {
       params: { query: `to:${otpEmail}` },
     });
     const { messages } = (await response.json()) as { messages?: { ID: string }[] };
     if (!messages?.[0]) return '';
-    const message = await page.request.get(
-      'http://127.0.0.1:8025/api/v1/message/' + messages[0].ID,
-    );
+    const message = await page.request.get(inbox + '/api/v1/message/' + messages[0].ID);
     return ((await message.json()) as { Text?: string }).Text?.match(/\b\d{6}\b/)?.[0] ?? '';
   };
   await expect.poll(findCode).toMatch(/^\d{6}$/);

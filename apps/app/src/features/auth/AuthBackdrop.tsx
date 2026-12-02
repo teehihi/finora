@@ -24,7 +24,10 @@ export function AuthBackdrop() {
         </Defs>
         <Path d="M0 0H145C98 38 76 88 0 95Z" fill="url(#authAmbientTop)" />
         <Path d="M390 0H270C316 40 339 72 390 84Z" fill="url(#authAmbientTop)" />
-        <Path d="M0 700C83 735 123 667 216 718S327 735 390 690V844H0Z" fill="url(#authAmbientBottom)" />
+        <Path
+          d="M0 700C83 735 123 667 216 718S327 735 390 690V844H0Z"
+          fill="url(#authAmbientBottom)"
+        />
         <Path
           d="M-10 790C88 738 145 820 235 777S336 769 403 738"
           stroke={c.primary}

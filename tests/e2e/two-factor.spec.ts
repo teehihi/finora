@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { createLegacyAccount } from './legacy-fixture';
 
 const api = 'http://localhost:3000/api/auth';
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 const headers = { Origin: 'http://localhost:8081' };
 const secretPattern = /^[A-Z2-7]+$/;
 const backupPattern = /[A-Za-z0-9]{5}-[A-Za-z0-9]{5}/;

@@ -2,7 +2,7 @@ import { createLegacyAccount } from './legacy-fixture';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 
 async function receivedCode(request: APIRequestContext, address: string): Promise<string | null> {
   const query = new URLSearchParams({ query: `to:${address}`, limit: '20' });
