@@ -29,6 +29,17 @@ export function isGreeting(value: string) {
 }
 const amountPattern =
   '((?:[0-9]{1,3}(?:[.,][0-9]{3}){1,3}|[0-9]+(?:[.,][0-9]+)?))\\s*(trieu|tr\\b|cu\\b|million\\b|nghin|ngan|k\\b|thousand\\b|ty\\b|billion\\b)?';
+// Only mask negated income-edit clauses during income extraction. Other amounts
+// and explicit zero debt in the same message are still useful evidence.
+const negatedIncomeEdit = new RegExp(
+  "\\b(?:dung|khong(?:\\s+(?:can|nen|muon|duoc))?|do\\s+not|don['’]t)\\s+" +
+    '(?:(?:thay\\s+doi|doi|sua|cap\\s+nhat|chinh)(?:\\s+lai)?\\s+(?:muc\\s+)?(?:thu\\s+nhap|luong)(?:\\s+cua\\s+toi)?(?:\\s+(?:moi|hang)\\s+thang)?' +
+    '|(?:change|update|set|correct)(?:\\s+my)?\\s+(?:monthly\\s+)?income)' +
+    '(?:\\s+(?:thanh|sang|ve|la|to)\\b)?\\s*(?:[:=]\\s*)?' +
+    amountPattern,
+  'gu',
+);
+
 function parseNumber(raw: string, unit?: string): number | undefined {
   const scale = /^(ty|billion)$/.test(unit ?? '')
     ? 1_000_000_000
@@ -309,7 +320,7 @@ export function interpret(prompt: string): Intent {
   )
     inputIssues.push('months');
   const incomeDetail = moneyAfterDetail(
-    s,
+    s.replace(negatedIncomeEdit, ' '),
     '(?:(?:doi|sua|cap nhat|chinh)(?: lai)? (?:thu nhap|luong)(?: cua toi)?(?: moi thang| hang thang)? thanh)|luong(?: cua toi)?(?: moi thang| hang thang)?|thu nhap(?: cua toi)?(?: moi thang| hang thang)?|monthly income|income',
   );
   const expenseDetail = moneyAfterDetail(

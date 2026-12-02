@@ -71,6 +71,20 @@ describe('Phase 1 mandatory conversation state', () => {
     expect(run.states[9]).toMatchObject(canonical);
   });
 
+  it('does not replace a recorded income when the requested change is negated', () => {
+    const run = converse([
+      ...mandatory.slice(0, 5),
+      'Đừng đổi thu nhập thành 14 triệu/tháng.',
+      'Tôi không muốn sửa lại lương của tôi thành 15 triệu/tháng.',
+    ]);
+    expect(run.states[5]).toMatchObject(canonical);
+    expect(run.latest()).toMatchObject(canonical);
+    const recall = recallQuestion('Thu nhập hiện tại của tôi là bao nhiêu?')!;
+    expect(recallAnswer(recall, run.latest() ?? {}, null, run.history, 'vi-VN')).toContain(
+      '12.000.000',
+    );
+  });
+
   it('never stores a what-if reduction as actual income', () => {
     expect(run.states[11]?.income).toBe(12_000_000);
     expect(run.states[12]?.income).toBe(12_000_000);
@@ -110,6 +124,25 @@ describe('Vietnamese correction and amount extraction', () => {
     ['thu nhập khoảng 10 triệu', 10_000_000],
   ])('%s → income %d', (prompt, income) => {
     expect(interpret(prompt).income).toBe(income);
+  });
+
+  it('ignores only the negated clause and keeps affirmative data in the same turn', () => {
+    expect(
+      interpret('Đừng đổi thu nhập thành 14 triệu/tháng; chi phí sinh hoạt 7 triệu, không có nợ.'),
+    ).toMatchObject({ income: undefined, expenses: 7_000_000, debt: 0 });
+    expect(
+      interpret('Đừng đổi thu nhập thành 14 triệu; hãy đổi thu nhập thành 13 triệu.').income,
+    ).toBe(13_000_000);
+  });
+
+  it('recognizes a negated amount after spacing and punctuation variations', () => {
+    expect(interpret('Đừng cập nhật  thu nhập thành: 14.000.000 đồng; không có nợ.')).toMatchObject(
+      { income: undefined, debt: 0 },
+    );
+  });
+
+  it('ignores an explicitly prohibited income change in English', () => {
+    expect(interpret("Don't change my monthly income to 14 million.").income).toBeUndefined();
   });
 
   it('does not read an expense increase as the expense level', () => {
