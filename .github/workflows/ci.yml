@@ -28,12 +28,17 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Install and verify the PDF reader
+      - name: Install and verify PDF tools and local OCR
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie
           pdftotext -v
+          tesseract --list-langs | grep -qx eng
+          tesseract --list-langs | grep -qx vie
       - run: pnpm test:e2e
+        env:
+          DOCUMENT_OCR_LANGS: vie+eng
+          FINORA_REMINDER_EMAIL_ENABLED: 'true'
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

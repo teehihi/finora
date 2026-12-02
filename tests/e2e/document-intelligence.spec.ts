@@ -322,3 +322,46 @@ test('Vietnamese scanned image links OCR evidence to its original', async ({ pag
   await expect(page.getByLabel('Ảnh đề nghị vay bạn đã tải lên')).toBeVisible();
   await page.screenshot({ path: info.outputPath('document-ocr-evidence-mobile-dark.png') });
 });
+
+test('Vietnamese scanned PDF persists OCR evidence from both pages', async ({ page }) => {
+  test.skip(!process.env.DOCUMENT_OCR_LANGS, 'Local OCR languages are not configured');
+  expect(
+    (
+      await createLegacyAccount(page.request, {
+        email: `document-pdf-ocr-${randomUUID()}@example.test`,
+        name: 'Synthetic scanned PDF review',
+        password: randomUUID(),
+      })
+    ).ok(),
+  ).toBeTruthy();
+  await page.goto('/documents');
+  const upload = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/document-analysis',
+  );
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Chọn PDF hoặc ảnh' }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: 'synthetic-vietnamese-scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync('apps/api/test/fixtures/vi-scan.pdf'),
+  });
+  expect((await upload).ok()).toBeTruthy();
+  await expect(page.getByRole('heading', { name: 'Rà soát đề nghị vay' })).toBeVisible();
+  const id = new URL(page.url()).pathname.split('/').at(-1);
+  const endpoint = `http://localhost:3000/api/document-analysis/${id}`;
+  const stored = await page.request.get(endpoint);
+  expect(stored.ok()).toBeTruthy();
+  const review = await stored.json();
+  expect(review).toMatchObject({ mode: 'pdf-ocr', pagesAnalyzed: 2 });
+  expect(review.fields.principal).toMatchObject({ value: 30_000_000 });
+  expect(review.fields.principal.sources[0]).toMatchObject({ page: 1 });
+  expect(review.fields.serviceFee).toMatchObject({ value: 120_000 });
+  expect(review.fields.serviceFee.sources[0]).toMatchObject({ page: 2 });
+  const originalPage = await page.request.get(endpoint + '/pages/2');
+  expect(originalPage.ok()).toBeTruthy();
+  expect(originalPage.headers()['content-type']).toMatch(/^image\/png\b/);
+});
