@@ -1,26 +1,15 @@
 import { useState } from 'react';
 import { Download, Smartphone } from 'lucide-react-native';
 import { Platform, View } from 'react-native';
-import { Action, Text, useDesign } from '@finora/ui';
+import { Action, Dialog, Text, useDesign } from '@finora/ui';
 import { tokens } from '@finora/design-tokens';
 import { webInstallStrings } from '@finora/i18n';
 
-const bundledApkPath = '/downloads/finora.apk';
-const apkUrl = (() => {
-  const value = process.env.EXPO_PUBLIC_ANDROID_APK_URL?.trim();
-  if (!value) return;
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
-  } catch {
-    return;
-  }
-})();
+const apkUrl = 'https://github.com/teehihi/finora/releases/download/android-v0.1.0/finora.apk';
 
 export function InstallActions() {
   const { colors, locale } = useDesign();
-  const [open, setOpen] = useState<'android' | 'ios' | null>(null);
-  const [checkingApk, setCheckingApk] = useState(false);
+  const [iosOpen, setIosOpen] = useState(false);
   if (Platform.OS !== 'web') return null;
 
   const copy = webInstallStrings[locale];
@@ -35,52 +24,13 @@ export function InstallActions() {
     backgroundColor: colors.secondary,
     borderRadius: tokens.radius.control,
   } as const;
-  const toggle = (platform: 'android' | 'ios') => {
-    setOpen((current) => (current === platform ? null : platform));
-  };
-  const downloadApk = async () => {
-    if (apkUrl) {
-      window.location.assign(apkUrl);
-      return;
-    }
-    if (open === 'android') {
-      setOpen(null);
-      return;
-    }
-    setCheckingApk(true);
-    try {
-      const response = await fetch(bundledApkPath, {
-        method: 'HEAD',
-        signal: AbortSignal.timeout(3500),
-      });
-      const type = response.headers.get('Content-Type');
-      if (
-        response.ok &&
-        /^(application\/vnd\.android\.package-archive|application\/octet-stream)\b/.test(type ?? '')
-      ) {
-        const link = document.createElement('a');
-        link.href = bundledApkPath;
-        link.download = 'finora.apk';
-        link.click();
-        return;
-      }
-    } catch {
-      // Keep the web sign-in usable even when the file cannot be reached.
-    } finally {
-      setCheckingApk(false);
-    }
-    setOpen((current) => (current === open ? 'android' : current));
-  };
-
   return (
     <View style={{ gap: 8, marginTop: 4 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Action
           label={copy.android}
           style={actionStyle}
-          expanded={apkUrl ? undefined : open === 'android'}
-          disabled={checkingApk}
-          onPress={downloadApk}
+          onPress={() => window.location.assign(apkUrl)}
         >
           <Download size={17} color={colors.primary} />
           <Text small bold style={{ color: colors.primary }}>
@@ -90,8 +40,8 @@ export function InstallActions() {
         <Action
           label={copy.ios}
           style={actionStyle}
-          expanded={open === 'ios'}
-          onPress={() => toggle('ios')}
+          expanded={iosOpen}
+          onPress={() => setIosOpen(true)}
         >
           <Smartphone size={17} color={colors.primary} />
           <Text small bold style={{ color: colors.primary }}>
@@ -99,27 +49,20 @@ export function InstallActions() {
           </Text>
         </Action>
       </View>
-      {open ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={{
-            backgroundColor: colors.elevated,
-            borderRadius: tokens.radius.control,
-            gap: 4,
-            padding: 12,
-          }}
-        >
-          {open === 'ios' ? (
-            <>
-              <Text small bold>
-                {copy.iosTitle}
+      {iosOpen ? (
+        <Dialog title={copy.iosTitle} visible onClose={() => setIosOpen(false)}>
+          {copy.iosSteps.map((step, index) => (
+            <View key={step} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+              <Text bold style={{ color: colors.primary }}>
+                {index + 1}.
               </Text>
-              <Text small>{copy.iosSteps}</Text>
-            </>
-          ) : (
-            <Text small>{copy.androidUnavailable}</Text>
-          )}
-        </View>
+              <Text style={{ flex: 1 }}>{step}</Text>
+            </View>
+          ))}
+          <Text small style={{ color: colors.muted }}>
+            {copy.iosHint}
+          </Text>
+        </Dialog>
       ) : null}
     </View>
   );

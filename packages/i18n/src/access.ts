@@ -1,19 +1,29 @@
 export const webInstallStrings = {
   'vi-VN': {
     android: 'Tải APK Android',
-    androidUnavailable: 'Chưa có bản APK để tải. Bạn vẫn có thể dùng Finora trên web.',
     ios: 'Thêm vào iPhone',
     iosTitle: 'Thêm Finora từ Safari',
-    iosSteps:
-      'Mở trang này bằng Safari trên iPhone. Chạm Chia sẻ (trong menu … nếu cần) → Thêm vào MH chính. Bật Mở dưới dạng ứng dụng web nếu có, rồi chạm Thêm.',
+    iosSteps: [
+      'Mở Finora bằng Safari trên iPhone.',
+      'Chạm Chia sẻ. Nếu chưa thấy nút, mở menu trang (⋯) rồi chọn Chia sẻ.',
+      'Cuộn xuống và chọn Thêm vào Màn hình chính.',
+      'Bật Mở dưới dạng ứng dụng web nếu thấy tùy chọn này, rồi chạm Thêm.',
+    ],
+    iosHint:
+      'Không thấy Thêm vào Màn hình chính? Cuộn xuống cuối bảng Chia sẻ, chọn Sửa tác vụ để thêm mục này.',
   },
   'en-US': {
     android: 'Download APK',
-    androidUnavailable: 'The APK is not available yet. You can keep using Finora on the web.',
     ios: 'Add to iPhone',
     iosTitle: 'Add Finora from Safari',
-    iosSteps:
-      'Open this page in Safari on your iPhone. Tap Share (in the … menu if needed) → Add to Home Screen. Turn on Open as Web App if available, then tap Add.',
+    iosSteps: [
+      'Open Finora in Safari on your iPhone.',
+      'Tap Share. If the button is hidden, open the page menu (⋯) and select Share.',
+      'Scroll down and choose Add to Home Screen.',
+      'Turn on Open as Web App if available, then tap Add.',
+    ],
+    iosHint:
+      'Missing Add to Home Screen? Scroll to the bottom of the Share sheet and use Edit Actions to add it.',
   },
 };
 

@@ -6,6 +6,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://finora-api.16-179-199-214.sslip.io/api/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/index.html"
     }
   ]
 }

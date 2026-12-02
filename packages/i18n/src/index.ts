@@ -284,7 +284,7 @@ const copy = {
     'Enter your email to continue with Finora.',
   ],
   authContinueEmail: ['Tiếp tục', 'Continue'],
-  authEmailPlaceholder: ['ban@email.com', 'you@email.com'],
+  authEmailPlaceholder: ['tomo@momo.vn', 'tomo@momo.vn'],
   authBrandSlogan: ['Vay thông minh. Trả chủ động.', 'Borrow smart. Repay with confidence.'],
   authPasswordTitle: ['Đăng nhập bằng mật khẩu', 'Sign in with password'],
   authChecking: ['Đang kiểm tra phiên đăng nhập…', 'Checking your session…'],

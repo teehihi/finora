@@ -32,14 +32,9 @@ Build `:app:assembleRelease` with the generated Gradle wrapper and set
 `EXPO_PUBLIC_API_URL` to the production API origin when running Gradle. Use the
 Finora release key to sign the APK, and keep the key available for future updates.
 
-For the Android download on the sign-in page, publish the signed APK and set
-`EXPO_PUBLIC_ANDROID_APK_URL` in Vercel to its public HTTPS download URL, then rebuild
-the web app. A GitHub Release asset works for public distribution. For a local
-web export, place a signed APK at `apps/app/public/downloads/finora.apk` before
-running `pnpm --filter @finora/app build` directly. If neither source is available,
-the button reports that the APK is pending.
-On iPhone, Safari can add Finora as a
-standalone web app using the sign-in page instructions and `manifest.webmanifest`.
+The web sign-in button links directly to the signed APK in [GitHub Releases](https://github.com/teehihi/finora/releases/tag/android-v0.1.0).
+When publishing a newer signed APK, update the release asset URL in `InstallActions.tsx`.
+On iPhone, the sign-in page opens a dialog with Safari's Add to Home Screen instructions.
 If the production web domain changes, update the canonical and social URLs in
 `apps/app/public/index.html`.
 
