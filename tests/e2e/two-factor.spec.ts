@@ -145,12 +145,22 @@ test('password and email then authenticator, recovery, and disable', async ({
     await login.screenshot({ path: info.outputPath('authenticator-challenge.png') });
     const confirm = login.getByRole('button', { name: 'Xác minh', exact: true });
     const input = login.getByLabel('Mã xác thực 6 số');
-    await input.fill(wrongTotp(key));
-    await confirm.click();
+    const submitAuthenticator = async (candidate: string) => {
+      await input.fill(candidate);
+      const [response] = await Promise.all([
+        login.waitForResponse(
+          (result) =>
+            result.url() === api + '/two-factor/verify-totp' &&
+            result.request().method() === 'POST',
+        ),
+        confirm.click(),
+      ]);
+      return response.status();
+    };
+    expect(await submitAuthenticator(wrongTotp(key))).toBe(401);
     await expect(login.getByText('Mã không đúng. Kiểm tra và thử lại.')).toBeVisible();
     expect(await session(other.request)).toBeNull();
-    await input.fill(totp(key));
-    await confirm.click();
+    expect(await submitAuthenticator(totp(key))).toBe(200);
     await expect(login).toHaveURL(/\/home$/);
 
     const enterBackup = async () => {
