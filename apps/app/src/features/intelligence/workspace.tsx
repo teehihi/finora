@@ -612,6 +612,7 @@ function Desk({
           width: '100%',
           textAlign: 'left',
           textAlignVertical: composerGrown ? 'top' : 'center',
+          borderWidth: 0,
           paddingHorizontal: inputPadding,
           paddingTop: FIN_INPUT_VERTICAL_PADDING + singleLineInputNudge,
           paddingBottom: FIN_INPUT_VERTICAL_PADDING - singleLineInputNudge,
