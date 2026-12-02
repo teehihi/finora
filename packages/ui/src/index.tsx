@@ -174,6 +174,7 @@ export function Action({
   style,
   disabled = false,
   selected,
+  expanded,
   role = 'button',
 }: {
   children: ReactNode;
@@ -182,6 +183,7 @@ export function Action({
   style?: ViewStyle;
   disabled?: boolean;
   selected?: boolean;
+  expanded?: boolean;
   role?: 'button' | 'tab' | 'checkbox' | 'radio';
 }) {
   const { colors } = useDesign();
@@ -195,10 +197,12 @@ export function Action({
       accessibilityState={{
         disabled,
         selected,
+        expanded,
         checked: role === 'checkbox' || role === 'radio' ? selected : undefined,
       }}
       aria-checked={role === 'checkbox' || role === 'radio' ? selected : undefined}
       aria-selected={role === 'tab' ? selected : undefined}
+      aria-expanded={expanded}
       disabled={disabled}
       onFocus={() => focus(true)}
       onBlur={() => focus(false)}
@@ -211,7 +215,8 @@ export function Action({
         { minHeight: 44, justifyContent: 'center', borderRadius: tokens.radius.small },
         style,
         { opacity: disabled ? 0.5 : pressed ? 0.74 : hover ? 0.88 : 1 },
-        focused && { outlineColor: colors.focus, outlineWidth: 2, outlineStyle: 'solid' },
+        Platform.OS !== 'web' &&
+          focused && { outlineColor: colors.focus, outlineWidth: 2, outlineStyle: 'solid' },
       ]}
     >
       {children}

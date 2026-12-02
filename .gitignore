@@ -15,6 +15,7 @@ playwright-report/
 test-results/
 apps/app/ios/
 apps/app/android/
+apps/app/public/downloads/finora.apk
 .pnpm-store/
 .tools/
 *.log

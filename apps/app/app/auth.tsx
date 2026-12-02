@@ -28,6 +28,7 @@ import {
 import { auth } from '../src/services/client';
 import { GoogleAction } from '../src/features/auth/GoogleAction';
 import { AuthInputField } from '../src/features/auth/AuthInputField';
+import { InstallActions } from '../src/features/auth/InstallActions';
 import { passkeySupported } from '../src/services/passkey-client';
 import { passkeyCopy } from '../src/features/auth/passkey-copy';
 import { twoFactorCopy } from '../src/features/auth/two-factor-copy';
@@ -838,6 +839,7 @@ export default function Auth() {
               />
             </View>
           ) : null}
+          {step === 'email' ? <InstallActions /> : null}
         </View>
       </View>
     </PublicPage>
