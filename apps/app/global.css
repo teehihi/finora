@@ -22,9 +22,8 @@
   outline: none;
 }
 
-@media (min-width: 1024px) {
-  [data-testid='finora-auth-input-group'] input:focus {
-    outline: none !important;
-    box-shadow: none !important;
-  }
+/* The wrapper still shows focus; suppress Safari's inner ring on mobile too. */
+[data-testid='finora-auth-input-group'] input:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
