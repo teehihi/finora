@@ -302,7 +302,7 @@ export default function Auth() {
 
   function verifyAuthenticator() {
     if (inFlight.current) return;
-    if (recovery ? !code.trim() : !/^\\d{6}$/.test(code)) return setFactorError(factor.incorrect);
+    if (recovery ? !code.trim() : !/^[0-9]{6}$/.test(code)) return setFactorError(factor.incorrect);
     void run(
       async () => {
         const result = recovery

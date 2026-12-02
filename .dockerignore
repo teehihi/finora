@@ -8,6 +8,14 @@ node_modules
 **/dist
 **/.expo
 **/.data
+.qa
+**/.qa
+.tools
+**/.tools
+.turbo
+**/.turbo
+.npmrc
+**/.npmrc
 **/coverage
 test-results
 playwright-report

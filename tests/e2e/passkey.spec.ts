@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createLegacyAccount } from './legacy-fixture';
 
 const api = 'http://localhost:3000/api/auth';
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 const headers = { Origin: 'http://localhost:8081' };
 
 function authenticatorCode(uri: string) {

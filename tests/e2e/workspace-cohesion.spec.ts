@@ -95,7 +95,30 @@ test('distinct tab artwork and the profile hub retain task navigation', async ({
   await expect(profile.getByText('Tài khoản kiểm thử')).toBeVisible();
   const personal = profile.getByRole('button', { name: 'Hồ sơ cá nhân', exact: true });
   const section = page.getByTestId('account-hub-groups');
-  await expect(section.getByRole('button')).toHaveCount(4);
+  for (const label of [
+    'Hồ sơ tài chính',
+    'Sức khỏe tài chính',
+    'Tài liệu của tôi',
+    'Lịch sử mô phỏng',
+    'Thông tin và bảo mật',
+    'Tùy chọn sử dụng',
+    'Quyền riêng tư',
+    'Trung tâm hỗ trợ',
+    'Về Finora',
+  ]) {
+    const shortcut = section.getByRole('button', { name: label, exact: true });
+    await expect(shortcut).toBeVisible();
+    await expect(shortcut).toBeEnabled();
+  }
+  for (const label of [
+    'Khoản vay đã lưu',
+    'Cá nhân hóa Finora AI',
+    'Thông báo và nhắc nợ',
+    'Gửi phản hồi',
+  ]) {
+    await expect(section.getByText(label, { exact: true })).toBeVisible();
+    await expect(section.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+  }
   await expect(page.getByLabel('Thu nhập hằng tháng')).toHaveCount(0);
   await snapshot('profile-390-light');
   await expectedTarget(personal);

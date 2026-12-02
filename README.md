@@ -113,7 +113,7 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 | `apps/api` | NestJS, Better Auth và PostgreSQL; xử lý phiên, phân quyền, lưu trữ tài liệu riêng và luồng trả lời của Fin.                                   |
 | `packages` | Hợp đồng Zod, bộ tính khoản vay, Prisma, API client, bản dịch và thư viện giao diện.                                                           |
 
-Cấu hình mặc định chạy Fin cục bộ. Phạm vi dữ liệu khi bật AI bên ngoài được mô tả trong tài liệu kỹ thuật. App không yêu cầu xác nhận từng câu hỏi. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
+Cấu hình mặc định `AI_PROVIDER=mock` chạy Fin cục bộ và không gọi nhà cung cấp AI. Nếu máy chủ cấu hình nhà cung cấp bên ngoài, Fin có thể gửi các trường tối thiểu cần thiết cho câu hỏi đủ điều kiện mà không mở hộp xác nhận riêng. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
 
@@ -144,5 +144,5 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 ### Dữ liệu và công cụ AI
 
 - **Dữ liệu khoản vay:** [danh mục nguồn](docs/architecture/LOAN_CATALOG.md) lưu thông tin bên cho vay công bố. Điều khoản áp dụng cho từng người đến từ thông tin họ nhập hoặc xác nhận. Dữ liệu tổng hợp chỉ phục vụ kiểm thử và minh họa; không đưa giấy tờ hay dữ liệu cá nhân thật vào ZIP hoặc video dự thi.
-- **Công cụ phát triển:** OpenAI Codex được dùng để hỗ trợ phát triển. Đội cần bổ sung các công cụ khác thực sự đã dùng trước khi nộp.
+- **Công cụ phát triển:** OpenAI Codex hỗ trợ phát triển; OpenAI ImageGen hỗ trợ tạo [ảnh minh họa màn hình](docs/product-design/FINORA-UI-COHESION.md). Đây không phải ảnh tư liệu. Đội cần bổ sung các công cụ khác thực sự đã dùng trước khi nộp.
 - **AI trong sản phẩm:** máy chủ chọn chế độ cục bộ hoặc [nhà cung cấp bên ngoài](docs/architecture/OPENAI_PROVIDER.md). Khi bật AI bên ngoài, Finora chỉ gửi chủ đề đã nhận diện và các trường tài chính cần để giải thích kết quả, ví dụ số tiền vay, lãi, kỳ trả và dòng tiền sau trả nợ. Không gửi nguyên câu chat, tên, CCCD, hồ sơ đầy đủ, lịch sử hay tài liệu gốc. Lịch trả nợ do bộ tính Finora tạo. Nhà cung cấp và mã mô hình của bản demo cần được xác nhận theo môi trường triển khai.

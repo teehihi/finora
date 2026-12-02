@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { createLegacyAccount } from './legacy-fixture';
 
 const api = 'http://localhost:3000/api/auth';
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 const headers = { Origin: 'http://localhost:8081' };
 const secretPattern = /^[A-Z2-7]+$/;
 const backupPattern = /[A-Za-z0-9]{5}-[A-Za-z0-9]{5}/;
@@ -129,7 +129,7 @@ test('password and email then authenticator, recovery, and disable', async ({
       alternate.request.post(api + path, { headers, data });
     const login = await other.newPage();
     await login.goto('/auth');
-    await login.getByRole('button', { name: 'Dùng mật khẩu hiện có' }).click();
+    await login.getByRole('button', { name: 'Đăng nhập bằng mật khẩu', exact: true }).click();
     await login.getByLabel('Email', { exact: true }).fill(email);
     await login.getByLabel('Mật khẩu', { exact: true }).fill('not-the-right-password');
     expect(await submitPassword(login)).toBe(401);
@@ -143,14 +143,24 @@ test('password and email then authenticator, recovery, and disable', async ({
       (await other.request.get('http://localhost:3000/api/account', { headers })).status(),
     ).toBe(401);
     await login.screenshot({ path: info.outputPath('authenticator-challenge.png') });
-    const confirm = login.getByRole('button', { name: 'Xác minh và tiếp tục' });
+    const confirm = login.getByRole('button', { name: 'Xác minh', exact: true });
     const input = login.getByLabel('Mã xác thực 6 số');
-    await input.fill(wrongTotp(key));
-    await confirm.click();
+    const submitAuthenticator = async (candidate: string) => {
+      await input.fill(candidate);
+      const [response] = await Promise.all([
+        login.waitForResponse(
+          (result) =>
+            result.url() === api + '/two-factor/verify-totp' &&
+            result.request().method() === 'POST',
+        ),
+        confirm.click(),
+      ]);
+      return response.status();
+    };
+    expect(await submitAuthenticator(wrongTotp(key))).toBe(401);
     await expect(login.getByText('Mã không đúng. Kiểm tra và thử lại.')).toBeVisible();
     expect(await session(other.request)).toBeNull();
-    await input.fill(totp(key));
-    await confirm.click();
+    expect(await submitAuthenticator(totp(key))).toBe(200);
     await expect(login).toHaveURL(/\/home$/);
 
     const enterBackup = async () => {

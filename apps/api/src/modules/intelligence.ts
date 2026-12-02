@@ -90,6 +90,7 @@ import {
 } from './intelligence-dialogue.js';
 import { conversationFieldLabels, resolvePendingReply } from './intelligence-reply.js';
 import { financialTwinFromIntent, wantsFinancialTwin } from './intelligence-twin.js';
+import { explainAttachedSimulation } from './intelligence-simulation.js';
 
 const selectTurn = {
   id: true,
@@ -628,6 +629,19 @@ async function resultFor(
       context: previous,
       answerSource: 'local' as const,
     };
+  const savedExplanation = document
+    ? undefined
+    : explainAttachedSimulation(owned, input.prompt, input.locale);
+  if (savedExplanation) {
+    progress('calculation');
+    return {
+      ...savedExplanation,
+      provider: 'mock' as const,
+      routing: { ...routing, consent: false },
+      context: previous,
+      answerSource: 'local' as const,
+    };
+  }
   if (reply?.kind === 'ambiguous') {
     const vi = input.locale === 'vi-VN';
     const choices = reply.fields.map((field) => conversationFieldLabels[field][vi ? 0 : 1]);

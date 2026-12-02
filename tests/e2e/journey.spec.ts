@@ -25,7 +25,7 @@ test('Vietnamese borrowing journey, persisted login and responsive navigation', 
   const legacy = await createLegacyAccount(request, { name: 'An', email, password });
   expect(legacy.ok()).toBe(true);
   await start.click();
-  await page.getByRole('button', { name: 'Dùng mật khẩu hiện có' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập bằng mật khẩu', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -109,7 +109,7 @@ test('Vietnamese borrowing journey, persisted login and responsive navigation', 
   await expect(page).toHaveURL(/\/auth/);
   await page.goto(url);
   await expect(page).toHaveURL(/\/auth/);
-  await page.getByRole('button', { name: 'Dùng mật khẩu hiện có' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập bằng mật khẩu', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

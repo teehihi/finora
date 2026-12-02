@@ -2,7 +2,7 @@ import { createLegacyAccount } from './legacy-fixture';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-const inbox = 'http://127.0.0.1:8025';
+const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
 
 async function receivedCode(request: APIRequestContext, address: string): Promise<string | null> {
   const query = new URLSearchParams({ query: `to:${address}`, limit: '20' });
@@ -199,12 +199,15 @@ test('a provider outage can be retried and keeps an unconfigured Google slot dis
   page,
 }) => {
   let offline = true;
+  const providerStatuses: number[] = [];
   await page.route('**/api/auth/providers', async (route) => {
+    const status = offline ? 503 : 200;
     await route.fulfill({
-      status: offline ? 503 : 200,
+      status,
       headers: fixtureCors,
-      json: offline ? { error: 'Service unavailable' } : { emailOtp: true, google: false },
+      json: status === 503 ? { error: 'Service unavailable' } : { emailOtp: true, google: false },
     });
+    if (route.request().method() === 'GET') providerStatuses.push(status);
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/auth');
@@ -217,7 +220,8 @@ test('a provider outage can be retried and keeps an unconfigured Google slot dis
   await expect(retry).toBeHidden();
   await expect(email).toHaveValue('recovery@example.test');
   await expect(page.getByRole('button', { name: 'Tiếp tục với Google' })).toBeDisabled();
-  await expect(page.getByText('Google sẽ khả dụng sau khi được cấu hình.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
+  await expect.poll(() => providerStatuses).toEqual([503, 200]);
 });
 
 test('an accepted code is not submitted twice when restoring the session needs a retry', async ({

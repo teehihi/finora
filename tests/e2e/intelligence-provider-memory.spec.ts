@@ -456,6 +456,7 @@ test('gateway receives real engine figures without identity and invented figures
     new URL(process.env.DATABASE_URL!).hostname,
   );
   const observed: string[] = [];
+  const inventedFact = 'Tiền còn lại là 99.123.456 ₫ mỗi tháng.';
   const gateway = createServer(async (request, response) => {
     if (request.url !== '/v1/messages') return response.writeHead(404).end();
     const chunks: Buffer[] = [];
@@ -466,7 +467,7 @@ test('gateway receives real engine figures without identity and invented figures
     const text =
       observed.length === 1
         ? suppliedFact + '\nKhoản dự phòng khá mỏng nếu thu nhập giảm.'
-        : 'Tiền còn lại là 99.123.456 ₫ mỗi tháng.';
+        : inventedFact;
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         type: 'message',
@@ -529,7 +530,20 @@ test('gateway receives real engine figures without identity and invented figures
     };
     const grounded = await turn(context.request, prompt, opts, base + '/api/intelligence');
     const fallback = await turn(context.request, prompt, opts, base + '/api/intelligence');
-    expect(observed).toHaveLength(2);
+    expect(observed).toHaveLength(3);
+    const initialMessages = JSON.parse(observed[0]!) as { role: string; content: string }[];
+    expect(initialMessages).toEqual([{ role: 'user', content: expect.any(String) }]);
+    expect(JSON.parse(observed[1]!)).toEqual(initialMessages);
+    expect(JSON.parse(observed[2]!)).toEqual([
+      ...initialMessages,
+      { role: 'assistant', content: inventedFact },
+      {
+        role: 'user',
+        content: expect.stringMatching(
+          /Rewrite your previous answer.*copy one complete fact line/u,
+        ),
+      },
+    ]);
     for (const payload of observed) {
       expect(payload).toContain('4000000');
       expect(payload).toContain('1000000');
@@ -553,7 +567,7 @@ test('gateway receives real engine figures without identity and invented figures
     );
     expect(localRecall.answer).toContain('15.000.000');
     expect(localRecall.routing?.effectiveProvider).toBe('mock');
-    expect(observed).toHaveLength(2);
+    expect(observed).toHaveLength(3);
   } finally {
     subprocess.kill();
     await new Promise<void>((resolve) => gateway.close(() => resolve()));

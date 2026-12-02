@@ -134,21 +134,30 @@ test('stress-tests a stated budget before a loan is specified without rewriting 
         type: 'meta',
         provider: 'mock',
       });
-      return packets.find((packet) => packet.type === 'structured')?.blocks;
+      expect(packets.at(-1)?.type).toBe('done');
+      return {
+        answer: packets
+          .filter((packet) => packet.type === 'delta')
+          .map((packet) => packet.text)
+          .join(''),
+        blocks: packets.find((packet) => packet.type === 'structured')?.blocks ?? [],
+      };
     }
-    const base = await run('Thu nhập 15 triệu, chi phí sinh hoạt 8 triệu, đang trả nợ 1 triệu.');
-    expect(base.find(({ kind }: { kind: string }) => kind === 'affordability')).toMatchObject({
-      cashFlow: 6_000_000,
+    const budget = {
+      kind: 'affordability',
       basis: 'user',
-    });
+      income: 15_000_000,
+      expenses: 8_000_000,
+      debt: 1_000_000,
+      cashFlow: 6_000_000,
+    };
+    const base = await run('Thu nhập 15 triệu, chi phí sinh hoạt 8 triệu, đang trả nợ 1 triệu.');
+    expect(base.blocks).toContainEqual(expect.objectContaining(budget));
     const shock = await run('Nếu thu nhập giảm 20% thì sao?');
-    expect(shock.some(({ kind }: { kind: string }) => kind === 'scenario')).toBe(false);
-    expect(shock).toContainEqual(
-      expect.objectContaining({
-        kind: 'notice',
-        message: expect.stringMatching(/6\.000\.000.*3\.000\.000/),
-      }),
-    );
+    expect(shock.blocks.some(({ kind }: { kind: string }) => kind === 'scenario')).toBe(false);
+    expect(shock.blocks).toContainEqual(expect.objectContaining(budget));
+    expect(shock.answer).toMatch(/giả định.*6\.000\.000.*3\.000\.000/iu);
+    expect(shock.answer).toMatch(/thu nhập thực tế.*15\.000\.000/iu);
     const account = await client.get('/api/account');
     expect(account.ok()).toBe(true);
     expect((await account.json()).profile).toBeNull();
