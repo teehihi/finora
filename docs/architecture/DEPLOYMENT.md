@@ -14,6 +14,20 @@ The production API is private to the Compose network. `TRUST_PROXY_HOPS=1` trust
 
 The API image includes `pdftotext`, `pdftoppm`, Tesseract and Vietnamese/English traineddata. `DOCUMENT_OCR_LANGS=vie+eng` is set by the image. The process runs as the non-root `node` user. The document and database volumes survive `docker compose down`. Do not run `down -v` against user data. Caddy's certificate data is also persistent.
 
+## Split deployment: Vercel web, EC2 API, RDS PostgreSQL
+
+Use this layout when the EC2 instance must stay small. Vercel serves only the Expo web export; EC2 runs the NestJS API behind Caddy; Amazon RDS owns PostgreSQL. The deployment files are `vercel.json`, `deploy/compose.production.api-rds.yaml`, `deploy/Dockerfile.api`, and `deploy/Caddyfile.api`.
+
+1. In Vercel, import the repository with the repository root as the project root. Use the Vercel-provided `*.vercel.app` origin for the app; no purchased domain is required. Set `EXPO_PUBLIC_API_URL` to that exact Vercel origin for Production. The checked-in `vercel.json` builds the Expo web export and rewrites `/api/*` to the API host, keeping browser auth requests same-origin.
+2. The API can use an `sslip.io` hostname that encodes the EC2 public IPv4 address, for example `finora-api.16-179-199-214.sslip.io` for `16.179.199.214`. Keep this hostname in `vercel.json` and `FINORA_API_DOMAIN` synchronized. Since EC2's default public IPv4 can change after stop/start, use an Elastic IP or update both values if it changes.
+3. Create a PostgreSQL 17 RDS instance in the same region and VPC as EC2. On the AWS Free Plan, the current RDS offer permits PostgreSQL on `db.t3.micro` or `db.t4g.micro` with Single-AZ deployment. Set Public access to No. Allow TCP 5432 on the RDS security group only from the EC2 security group; never open it to `0.0.0.0/0`.
+4. On EC2, allow inbound TCP 80/443 to Caddy and TCP 22 only from the operator's IP. Do not publish API port 3000. Outbound SMTP uses TCP 587; it is not an inbound rule.
+5. Copy `deploy/.env.production.api.example` to `deploy/.env.production.api`, then set the RDS `DATABASE_URL` with `sslmode=require`, a URL-safe/percent-encoded password, `FINORA_API_DOMAIN`, the exact Vercel origin in both `BETTER_AUTH_URL` and `WEB_ORIGINS`, SMTP credentials, and a generated `BETTER_AUTH_SECRET`. Keep secrets out of Git and Vercel. Use a replacement Gmail app password because the previous value was disclosed in chat.
+6. Wait until RDS reports Available, then run from the repository root on EC2: `docker compose --env-file deploy/.env.production.api -f deploy/compose.production.api-rds.yaml up -d --build --wait`. The migration service runs before the API starts. Local uploads remain on the EC2 document volume; keep one API replica and back that volume up separately.
+7. Deploy Production in Vercel and verify the Vercel origin, API HTTPS at `https://<sslip-host>/health`, same-origin `/api/*` proxy, OTP email, login/session persistence, and a synthetic document upload. Google OAuth callback, if enabled, is `https://<your-vercel-project>.vercel.app/api/auth/callback/google`.
+
+RDS's current Free Tier documentation lists PostgreSQL with `db.t3.micro`/`db.t4g.micro` and excludes multi-AZ on the Free Plan. Check the AWS console's estimate before creating it because storage, backups, public IPv4, and usage beyond the Free Plan offer may consume credits.
+
 ## Backups and recovery
 
 Schedule an encrypted, access-controlled daily `pg_dump -Fc` plus a copy of the `document_data` volume. Keep at least one off-host copy and a retention policy approved by the operator. For example, from an authorized host shell, stream `docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"'` into a timestamped file on encrypted storage. Never put a database password in the command or log. Test restoration into a separate database and verify documents, migrations, auth and ownership before considering the backup usable. Recovery into an existing production database is an interactive operator action, not part of startup.
