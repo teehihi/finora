@@ -75,6 +75,7 @@ test('mobile roots use their own titles without a repeated logo bar or blocked p
     await expect(page.getByRole('button', { name: 'Finora', exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(filename) });
   }
+  await page.getByRole('button', { name: 'Tùy chọn sử dụng', exact: true }).click();
   const dark = page.getByRole('radio', { name: 'Tối', exact: true });
   await dark.click();
   await expect(dark).toHaveAttribute('aria-checked', 'true');

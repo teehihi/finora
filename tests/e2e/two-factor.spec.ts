@@ -129,7 +129,7 @@ test('password and email then authenticator, recovery, and disable', async ({
       alternate.request.post(api + path, { headers, data });
     const login = await other.newPage();
     await login.goto('/auth');
-    await login.getByRole('button', { name: 'Dùng mật khẩu hiện có' }).click();
+    await login.getByRole('button', { name: 'Đăng nhập bằng mật khẩu', exact: true }).click();
     await login.getByLabel('Email', { exact: true }).fill(email);
     await login.getByLabel('Mật khẩu', { exact: true }).fill('not-the-right-password');
     expect(await submitPassword(login)).toBe(401);
@@ -143,7 +143,7 @@ test('password and email then authenticator, recovery, and disable', async ({
       (await other.request.get('http://localhost:3000/api/account', { headers })).status(),
     ).toBe(401);
     await login.screenshot({ path: info.outputPath('authenticator-challenge.png') });
-    const confirm = login.getByRole('button', { name: 'Xác minh và tiếp tục' });
+    const confirm = login.getByRole('button', { name: 'Xác minh', exact: true });
     const input = login.getByLabel('Mã xác thực 6 số');
     await input.fill(wrongTotp(key));
     await confirm.click();

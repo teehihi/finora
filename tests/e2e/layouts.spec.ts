@@ -70,7 +70,7 @@ test('five destinations adapt at all widths and persist appearance and English',
   await page.screenshot({ path: info.outputPath('profile-cover-390-dark.png') });
   await page.goto('/profile/privacy');
   await expect(page.getByTestId('account-hub-cover')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear Finora AI history', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear default Fin history', exact: true }).click();
   await expect(
     page.getByText(/Only the selected history for this account is removed/),
   ).toBeVisible();

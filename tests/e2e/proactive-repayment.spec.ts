@@ -339,7 +339,10 @@ test('verified opt-in sends a generic reminder through Mailpit', async ({
     ).ok(),
   ).toBe(true);
   await page.goto('/profile');
-  await page.getByRole('button', { name: 'Xác minh email này' }).click();
+  await page.getByRole('button', { name: 'Hồ sơ cá nhân', exact: true }).click();
+  await expect(page).toHaveURL(/\/profile\/personal$/);
+  await expect(page.getByText('Email chưa xác minh', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Xác minh email này', exact: true }).click();
   await expect
     .poll(
       async () =>
@@ -353,7 +356,7 @@ test('verified opt-in sends a generic reminder through Mailpit', async ({
     ?.Text.match(/\b\d{6}\b/)?.[0];
   if (!code) throw new Error('Verification code did not arrive');
   await page.getByLabel('Mã xác minh 6 số').fill(code);
-  await page.getByRole('button', { name: 'Xác minh và tiếp tục' }).click();
+  await page.getByRole('button', { name: 'Xác minh', exact: true }).click();
   await expect(page.getByText('Email đã xác minh', { exact: true })).toBeVisible();
   const capabilities = await (
     await context.request.get(base + '/notifications/capabilities')

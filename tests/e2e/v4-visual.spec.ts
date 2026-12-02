@@ -94,8 +94,8 @@ test('capture every major Finora route with real local fixtures', async ({ page 
   await page.goto('/auth');
   const otpEmail = `an-otp-${randomUUID().slice(0, 6)}@example.test`;
   await page.getByLabel('Email', { exact: true }).fill(otpEmail);
-  await page.getByRole('button', { name: 'Tiếp tục bằng email' }).click();
-  await expect(page.getByRole('heading', { name: 'Kiểm tra email' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Xác minh email', exact: true })).toBeVisible();
   for (const width of [390, 1440]) await capture('otp', width);
   const findCode = async () => {
     const response = await page.request.get(inbox + '/api/v1/search', {
@@ -108,7 +108,7 @@ test('capture every major Finora route with real local fixtures', async ({ page 
   };
   await expect.poll(findCode).toMatch(/^\d{6}$/);
   await page.getByLabel('Mã xác minh 6 số').fill(await findCode());
-  await page.getByRole('button', { name: 'Xác minh và tiếp tục' }).click();
+  await page.getByRole('button', { name: 'Xác minh', exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
 
   // A separate synthetic owner provides the named reference and Money/Loan fixtures.
@@ -305,7 +305,7 @@ test('capture every major Finora route with real local fixtures', async ({ page 
     try {
       const auth = await guest.newPage();
       await auth.goto('http://localhost:8081/auth');
-      await expect(auth.getByRole('button', { name: 'Tiếp tục bằng email' })).toBeVisible();
+      await expect(auth.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeVisible();
       await expect(auth.getByLabel('Email', { exact: true })).toHaveCSS(
         'color',
         'rgb(242, 248, 245)',
