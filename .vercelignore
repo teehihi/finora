@@ -11,6 +11,8 @@ node_modules
 **/node_modules
 ios
 **/ios
+android
+**/android
 **/Pods
 **/build
 **/dist

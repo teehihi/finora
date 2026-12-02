@@ -2,6 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep the project's field focus treatments and replace rings on web actions. */
+:focus:not(:is(input, textarea, [contenteditable]:not([contenteditable='false']))) {
+  outline: none !important;
+}
+
+:is(a, button, [role], [tabindex]):focus-visible:not(
+    :is(input, textarea, [contenteditable]:not([contenteditable='false']))
+  ) {
+  background-image: linear-gradient(rgb(115 128 122 / 24%), rgb(115 128 122 / 24%));
+}
+
+:is(a, button, label, [role], [tabindex]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Search uses the focused state on the surrounding pill as its focus ring. */
 [data-testid='finora-service-search-input']:focus {
   outline: none;

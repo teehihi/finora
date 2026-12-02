@@ -1,3 +1,22 @@
+export const webInstallStrings = {
+  'vi-VN': {
+    android: 'Tải APK Android',
+    androidUnavailable: 'Chưa có bản APK để tải. Bạn vẫn có thể dùng Finora trên web.',
+    ios: 'Thêm vào iPhone',
+    iosTitle: 'Thêm Finora từ Safari',
+    iosSteps:
+      'Mở trang này bằng Safari trên iPhone. Chạm Chia sẻ (trong menu … nếu cần) → Thêm vào MH chính. Bật Mở dưới dạng ứng dụng web nếu có, rồi chạm Thêm.',
+  },
+  'en-US': {
+    android: 'Download APK',
+    androidUnavailable: 'The APK is not available yet. You can keep using Finora on the web.',
+    ios: 'Add to iPhone',
+    iosTitle: 'Add Finora from Safari',
+    iosSteps:
+      'Open this page in Safari on your iPhone. Tap Share (in the … menu if needed) → Add to Home Screen. Turn on Open as Web App if available, then tap Add.',
+  },
+};
+
 export const showcaseStrings = {
   'vi-VN': {
     tagline: 'Trợ thủ vay tiêu dùng',

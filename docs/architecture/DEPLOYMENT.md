@@ -26,6 +26,23 @@ Use this layout when the EC2 instance must stay small. Vercel serves only the Ex
 6. Wait until RDS reports Available, then run from the repository root on EC2: `docker compose --env-file deploy/.env.production.api -f deploy/compose.production.api-rds.yaml up -d --build --wait`. The migration service runs before the API starts. Local uploads remain on the EC2 document volume; keep one API replica and back that volume up separately.
 7. Deploy Production in Vercel and verify the Vercel origin, API HTTPS at `https://<sslip-host>/health`, same-origin `/api/*` proxy, OTP email, login/session persistence, and a synthetic document upload. Google OAuth callback, if enabled, is `https://<your-vercel-project>.vercel.app/api/auth/callback/google`.
 
+To build the Android installer from this repository, generate the Android project
+with `pnpm --filter @finora/app exec expo prebuild --platform android --no-install`.
+Build `:app:assembleRelease` with the generated Gradle wrapper and set
+`EXPO_PUBLIC_API_URL` to the production API origin when running Gradle. Use the
+Finora release key to sign the APK, and keep the key available for future updates.
+
+For the Android download on the sign-in page, publish the signed APK and set
+`EXPO_PUBLIC_ANDROID_APK_URL` in Vercel to its public HTTPS download URL, then rebuild
+the web app. A GitHub Release asset works for public distribution. For a local
+web export, place a signed APK at `apps/app/public/downloads/finora.apk` before
+running `pnpm --filter @finora/app build` directly. If neither source is available,
+the button reports that the APK is pending.
+On iPhone, Safari can add Finora as a
+standalone web app using the sign-in page instructions and `manifest.webmanifest`.
+If the production web domain changes, update the canonical and social URLs in
+`apps/app/public/index.html`.
+
 RDS's current Free Tier documentation lists PostgreSQL with `db.t3.micro`/`db.t4g.micro` and excludes multi-AZ on the Free Plan. Check the AWS console's estimate before creating it because storage, backups, public IPv4, and usage beyond the Free Plan offer may consume credits.
 
 ## Backups and recovery
