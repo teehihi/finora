@@ -46,7 +46,7 @@ Trên iPhone, mở [màn đăng nhập](https://finoramomo.vercel.app/auth) bằ
 | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
 | [<img src="docs/product-design/media/momo/finora-tong-quan-ios.png" width="225" alt="Tổng quan kỳ trả sắp đến và thao tác nhanh">](docs/product-design/media/momo/finora-tong-quan-ios.png) | [<img src="docs/product-design/media/momo/finora-fin-tu-van-web.jpg" width="225" alt="Fin so sánh hai kỳ hạn vay bằng số liệu đã tính">](docs/product-design/media/momo/finora-fin-tu-van-web.jpg) | [<img src="docs/product-design/media/momo/finora-so-tra-no-web.jpg" width="225" alt="Sổ trả nợ hiển thị tiến độ và lịch các kỳ">](docs/product-design/media/momo/finora-so-tra-no-web.jpg) |
 
-_Ảnh Tổng quan hiển thị giao diện iOS. Các ảnh còn lại trong mục này được chụp từ Expo Web trên Chromium ở chiều rộng 390 px, dùng API local và dữ liệu tổng hợp. Bấm từng ảnh để mở bản đầy đủ._
+_Giao diện trên Android và iOS._
 
 <details>
 <summary>Xem thêm Khoản vay và Bản đồ dòng tiền</summary>
