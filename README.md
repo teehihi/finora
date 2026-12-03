@@ -29,7 +29,7 @@ FINORA là trợ thủ khoản vay dành cho người dùng Việt Nam. Trước
 
 [Mở FINORA trên web](https://finoramomo.vercel.app/) · [Tải APK Android](https://github.com/teehihi/finora/releases/download/android-v0.1.0/finora.apk)
 
-Trên iPhone, mở [trang giới thiệu](https://finoramomo.vercel.app/showcase) bằng Safari rồi chọn **iOS** để xem cách thêm web app vào Màn hình chính. Đây không phải bản App Store hay file IPA; cách chạy app iOS native nằm ở [phần chạy trên máy](#chạy-trên-máy).
+Trên iPhone, mở [màn đăng nhập](https://finoramomo.vercel.app/auth) bằng Safari rồi chọn **Thêm vào iPhone** để xem cách thêm web app vào Màn hình chính. Đây không phải bản App Store hay file IPA; cách chạy app iOS native nằm ở [phần chạy trên máy](#chạy-trên-máy).
 
 ## Giao diện
 

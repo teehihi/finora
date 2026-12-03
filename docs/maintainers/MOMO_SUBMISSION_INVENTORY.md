@@ -28,7 +28,7 @@ Các license bên dưới được đối chiếu với khai báo package ở ph
 | Nhóm                      | Thư viện / công cụ và giấy phép                                                                                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | App đa nền tảng           | Expo, Expo Router, React, React Native, React Native Web (MIT).                                                                                                       |
-| UI, điều hướng và dữ liệu | NativeWind, Tailwind CSS, React Native SVG, TanStack Query, React Hook Form, Zustand, Morphicons và Callstack Liquid Glass (MIT); Lucide / Lucide React Native (ISC). |
+| UI, điều hướng và dữ liệu | NativeWind, Tailwind CSS, React Native SVG, TanStack Query, React Hook Form, Zustand, Morphicons và Callstack Liquid Glass (MIT); Lucide / Lucide React Native (ISC; [icon dẫn xuất từ Feather dùng MIT](https://lucide.dev/license/)). |
 | API và dữ liệu            | NestJS, Better Auth, Zod, Decimal.js (MIT); Prisma và Prisma Client (Apache-2.0); PostgreSQL (PostgreSQL License).                                                    |
 | Đọc tài liệu              | Sharp (Apache-2.0), Tesseract OCR (Apache-2.0), Poppler (GPL-2.0-or-later; công cụ `pdftotext`/`pdftoppm` được cài riêng trong môi trường chạy phù hợp).              |
 | Email và lưu trữ          | Nodemailer (MIT-0), AWS SDK for JavaScript (`@aws-sdk/client-s3`, Apache-2.0), Mailpit cho local (MIT).                                                               |
