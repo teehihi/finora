@@ -66,6 +66,17 @@ describe('persistent repayment notification policy', () => {
     expect(isQuietHour(new Date('2026-11-28T02:00:00Z'), 'Asia/Ho_Chi_Minh', 8, 8)).toBe(false);
   });
 
+  it('holds overdue delivery until 08:00 in the default timezone', () => {
+    const zone = 'Asia/Ho_Chi_Minh';
+    const loan = trackedRepayment({ ...row, state: 'active' }, schedule);
+    const overdue = planNotificationRows([loan], zone).find(({ kind }) => kind === 'overdue');
+    const before = new Date('2026-12-06T00:59:59Z');
+    const opens = new Date('2026-12-06T01:00:00Z');
+    expect(overdue?.scheduledFor.getTime()).toBe(opens.getTime());
+    expect(isQuietHour(before, zone, 22, 8)).toBe(true);
+    expect(isQuietHour(opens, zone, 22, 8)).toBe(false);
+  });
+
   it('does not backfill missed due stages with misleading present-tense labels', () => {
     const loan = trackedRepayment({ ...row, state: 'active' }, schedule);
     const rows = planNotificationRows([loan], 'Asia/Ho_Chi_Minh');

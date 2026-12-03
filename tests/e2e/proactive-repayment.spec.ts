@@ -4,6 +4,24 @@ import { createLegacyAccount } from './legacy-fixture';
 
 const base = 'http://localhost:3000/api';
 const inbox = process.env.FINORA_MAILPIT_URL || 'http://127.0.0.1:8025';
+// These cases assert delivery, not queuing. Put each synthetic account near noon
+// using the API server's clock, without changing the default 08:00 delivery policy.
+async function useDaytimeReminderZone(request: APIRequestContext) {
+  const endpoint = base + '/notifications/preferences';
+  const response = await request.get(endpoint);
+  expect(response.ok()).toBe(true);
+  const serverHour = new Date(response.headers().date).getUTCHours();
+  expect(Number.isInteger(serverHour), 'API must return a valid Date header').toBe(true);
+  const offset = 12 - serverHour;
+  // IANA Etc/GMT names use the opposite sign from UTC offsets.
+  const timeZone = offset === 0 ? 'UTC' : `Etc/GMT${offset < 0 ? '+' : '-'}${Math.abs(offset)}`;
+  const saved = await request.put(endpoint, {
+    data: { ...(await response.json()), timeZone },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  expect((await saved.json()).timeZone).toBe(timeZone);
+}
+
 async function mailMessages(request: APIRequestContext, address: string) {
   const query = new URLSearchParams({ query: `to:${address}`, limit: '20' });
   const response = await request.get(`${inbox}/api/v1/search?${query}`);
@@ -45,6 +63,7 @@ test('partial correction audit and idempotent owner-only in-app reminders', asyn
       })
     ).ok(),
   ).toBe(true);
+  await useDaytimeReminderZone(context.request);
   const today = (await (await context.request.get(base + '/repayments')).json()).today as string;
   const saved = await context.request.post(base + '/simulations', {
     data: {
@@ -236,6 +255,7 @@ test('preparation screen requests missing facts and uses the existing cashflow p
       })
     ).ok(),
   ).toBe(true);
+  await useDaytimeReminderZone(context.request);
   const today = (await (await context.request.get(base + '/repayments')).json()).today as string;
   const saved = await context.request.post(base + '/simulations', {
     data: {
@@ -364,6 +384,7 @@ test('verified opt-in sends a generic reminder through Mailpit', async ({
   expect(capabilities.email, 'API server must run with FINORA_REMINDER_EMAIL_ENABLED=true').toBe(
     true,
   );
+  await useDaytimeReminderZone(context.request);
   const today = (await (await context.request.get(base + '/repayments')).json()).today as string;
   const saved = await context.request.post(base + '/simulations', {
     data: {
