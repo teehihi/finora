@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://finoramomo.vercel.app/showcase">Dùng thử</a> ·
   <a href="#giao-diện">Giao diện</a> ·
   <a href="#luồng-dùng-thử">Luồng dùng thử</a> ·
   <a href="#chạy-trên-máy">Chạy trên máy</a> ·
@@ -26,29 +27,36 @@ FINORA là trợ thủ khoản vay dành cho người dùng Việt Nam. Trước
 
 **FINORA không cấp tín dụng, không nhận hồ sơ xin vay, không quyết định duyệt vay và không thực hiện thanh toán.**
 
+[Mở FINORA trên web](https://finoramomo.vercel.app/) · [Tải APK Android](https://github.com/teehihi/finora/releases/download/android-v0.1.0/finora.apk)
+
+Trên iPhone, mở [màn đăng nhập](https://finoramomo.vercel.app/auth) bằng Safari rồi chọn **Thêm vào iPhone** để xem cách thêm web app vào Màn hình chính. Đây không phải bản App Store hay file IPA; cách chạy app iOS native nằm ở [phần chạy trên máy](#chạy-trên-máy).
+
 ## Giao diện
 
-|                                                                                    Khám phá                                                                                    |                                                                                       Khoản vay                                                                                       |                                                                                     Hồ sơ                                                                                      |
-| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| [<img src="docs/product-design/media/explore-390-light.jpg" width="225" alt="Màn Khám phá với thư viện khoản vay và bộ lọc">](docs/product-design/media/explore-390-light.jpg) | [<img src="docs/product-design/media/loans-390-light.jpg" width="225" alt="Màn Khoản vay với kỳ sắp đến và lối vào bản đồ dòng tiền">](docs/product-design/media/loans-390-light.jpg) | [<img src="docs/product-design/media/profile-390-light.jpg" width="225" alt="Màn Tài khoản có thẻ hồ sơ và các mục cài đặt">](docs/product-design/media/profile-390-light.jpg) |
+|                                                                                          Tổng quan                                                                                          |                                                                                         Fin so sánh kỳ hạn                                                                                         |                                                                                         Sổ trả nợ                                                                                          |
+| :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| [<img src="docs/product-design/media/momo/finora-tong-quan-web.jpg" width="225" alt="Tổng quan kỳ trả sắp đến và thao tác nhanh">](docs/product-design/media/momo/finora-tong-quan-web.jpg) | [<img src="docs/product-design/media/momo/finora-fin-tu-van-web.jpg" width="225" alt="Fin so sánh hai kỳ hạn vay bằng số liệu đã tính">](docs/product-design/media/momo/finora-fin-tu-van-web.jpg) | [<img src="docs/product-design/media/momo/finora-so-tra-no-web.jpg" width="225" alt="Sổ trả nợ hiển thị tiến độ và lịch các kỳ">](docs/product-design/media/momo/finora-so-tra-no-web.jpg) |
 
-_Ảnh chụp từ bản Expo Web ở chiều rộng 390 px, dùng dữ liệu kiểm thử. Bấm ảnh để xem nguyên kích thước._
+_Ảnh chụp từ bản Expo Web của FINORA trên Chromium ở chiều rộng 390 px, dùng API local và dữ liệu tổng hợp. Không phải ảnh từ app iOS native. Bấm từng ảnh để mở bản đầy đủ._
 
 <details>
-<summary>Xem thêm Tổng quan và Chat với Fin</summary>
-<br>
-<p>
-  <a href="docs/product-design/media/home-390-reference.jpg"><img src="docs/product-design/media/home-390-reference.jpg" width="225" alt="Màn Tổng quan"></a>
-  <a href="docs/product-design/media/fin-390-reference.jpg"><img src="docs/product-design/media/fin-390-reference.jpg" width="225" alt="Màn trò chuyện với Fin"></a>
-</p>
+<summary>Xem thêm Khoản vay và Bản đồ dòng tiền</summary>
+
+|                                                                                                 Khoản vay                                                                                                 |                                                                                                 Bản đồ dòng tiền                                                                                                  |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| [<img src="docs/product-design/media/momo/finora-khoan-vay-web.jpg" width="225" alt="Khoản vay phân biệt phương án lưu và khoản đang theo dõi">](docs/product-design/media/momo/finora-khoan-vay-web.jpg) | [<img src="docs/product-design/media/momo/finora-dong-tien-tuong-lai-web.jpg" width="225" alt="Dòng tiền tương lai và các giả định mô phỏng">](docs/product-design/media/momo/finora-dong-tien-tuong-lai-web.jpg) |
+
 </details>
+
+**Các màn chính:** Tổng quan tóm tắt kỳ trả và việc cần làm; Khám phá có thư viện và bộ lọc khoản vay; Khoản vay tách phương án lưu khỏi khoản đã theo dõi; Fin giải thích số liệu; Hồ sơ quản lý tài khoản và tùy chọn. Màn Thông báo và Chuẩn bị kỳ trả mở lại đúng ngữ cảnh sau khi đăng nhập.
 
 ## Luồng dùng thử
 
 1. **Xem nguồn công bố.** Mở **Khám phá** để xem các sản phẩm từ Home Credit, Shinhan, VPBank và BIDV. Danh mục ghi nguồn và ngày đối chiếu, chưa tự cập nhật theo thời gian thực. Lãi suất quảng cáo không phải mức được báo cho từng người.
 2. **Tính với điều khoản bạn nhận được.** Nhập số tiền, lãi suất, kỳ hạn, cách tính lãi và phí theo báo giá của bên cho vay. Finora tính lịch trả từng kỳ. Phí chưa biết không được coi là bằng 0.
 3. **Kiểm tra khả năng trả.** Hỏi Fin khoản phải trả ảnh hưởng thế nào đến dòng tiền của bạn, kể cả khi thu nhập giảm hoặc chi phí tăng. Finora tính số tiền trên máy chủ; AI giải thích kết quả.
-4. **Rà soát giấy tờ và theo dõi.** Kiểm tra và xác nhận trường đọc từ tài liệu trước khi tính lại. Bản mô phỏng lưu trong **Khoản vay** không tự tạo nghĩa vụ trả nợ; bạn có thể đưa khoản vay đã xác nhận vào sổ theo dõi.
+4. **Rà giấy tờ.** Nhập PDF hoặc ảnh đề nghị vay. Xem trích dẫn theo trang với PDF hoặc các trường OCR, sửa và xác nhận điều khoản trước khi tính lại.
+5. **Theo dõi khoản đã vay.** Lưu phương án hoặc xác nhận thêm vào sổ theo dõi, ghi nhận đã trả một phần, mở **Chuẩn bị kỳ trả** và nhận nhắc theo lịch. Phương án lưu không tự tạo nghĩa vụ trả nợ. Bản đồ dòng tiền cho thấy tiền còn lại và dư nợ khi thay đổi giả định.
 
 [Danh mục nguồn công bố](docs/architecture/LOAN_CATALOG.md) · [Dữ liệu tổng hợp cho kiểm thử](docs/evaluation/README.md)
 
@@ -65,6 +73,9 @@ pnpm dev
 **Dùng đúng `pnpm run setup`.** Cú pháp `pnpm setup` là lệnh tích hợp để cấu hình shell của pnpm. Script của Finora tạo các file môi trường còn thiếu, sinh secret ngẫu nhiên, chờ PostgreSQL healthy, khởi động Mailpit, sinh Prisma Client, áp dụng migration và upsert bốn sản phẩm. Chạy lại giữ dữ liệu và cấu hình hiện có. Nếu tự sao chép file mẫu, đặt `BETTER_AUTH_SECRET` thành secret ngẫu nhiên ít nhất 32 ký tự trước khi chạy API.
 
 Mở [Expo Web](http://localhost:8081), [tình trạng API](http://localhost:3000/health) hoặc [Swagger](http://localhost:3000/docs). Nhập email thử nghiệm (ví dụ `finora-demo@example.test`) rồi mở [Mailpit](http://127.0.0.1:8025) để lấy mã đăng nhập. Mailpit chỉ nhận thư cục bộ. Tài khoản đã đặt mật khẩu có thể đăng nhập bằng mật khẩu. Nếu tài khoản đã bật 2FA, đăng nhập bằng mật khẩu, OTP email hoặc Google vẫn phải qua bước xác thực bổ sung. Passkey đã đăng ký xác minh trên thiết bị và đăng nhập trực tiếp khi môi trường được cấu hình. [OTP và Google](docs/architecture/AUTHENTICATION.md) · [2FA](docs/testing/TOTP-PREVIEW.md) · [Passkey](docs/testing/PASSKEY-PREVIEW.md).
+
+<details>
+<summary>Cấu hình mạng và chạy iOS/Android native</summary>
 
 ### Cấu hình mạng
 
@@ -86,6 +97,8 @@ Với preview/production, đặt `EXPO_PUBLIC_API_URL` thành origin HTTPS ổn 
 Native dùng Expo SecureStore và plugin Expo của Better Auth, web dùng cookie HTTP-only. Dock ở bố cục điện thoại dùng CYL Liquid Glass trên iOS tương thích. Nếu binary cũ thiếu bridge thì giữ dock fallback (Callstack Clear trên iOS tương thích); iOS cũ và Android dùng Expo Blur, web dùng bề mặt thường. [Tích hợp dock iOS](docs/architecture/CYL-Dock.md). Android dùng `BlurTargetView`; thiết bị dưới API 31 nhận nền bán trong suốt thay cho blur nặng.
 
 CYL và `@callstack/liquid-glass` là native module nên dùng development build, không dùng Expo Go trên iOS. Checkout đã từng bật pilot cần xem [hướng dẫn chuyển từ pilot](docs/architecture/CYL-Dock.md#chuyển-từ-nhánh-thử-cũ) trước khi pull/build. Để build và cài trực tiếp lên iPhone, bật Developer Mode, kết nối iPhone với Mac đã cài Xcode 26 trở lên, rồi chạy `pnpm --filter @finora/app run ios --device`. Xcode sẽ yêu cầu chọn iPhone và signing team nếu cần. Sau khi cài app Finora development build, chạy `pnpm dev` và mở server dev từ app đó. Phiên bản iOS dưới 26 vẫn dùng Expo Blur. Bản native standalone sử dụng scheme `finora://`. Trong một development build, iOS có thể yêu cầu quyền mạng cục bộ và Android có thể yêu cầu cấu hình HTTP debug cho host phát triển cụ thể. Bản phân phối dùng HTTPS. [Liquid Glass của Callstack](https://github.com/callstack/liquid-glass) · [Expo development build](https://docs.expo.dev/develop/development-builds/introduction/)
+
+</details>
 
 ### Lệnh thường dùng
 
@@ -113,6 +126,8 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 | `apps/api` | NestJS, Better Auth và PostgreSQL; xử lý phiên, phân quyền, lưu trữ tài liệu riêng và luồng trả lời của Fin.                                   |
 | `packages` | Hợp đồng Zod, bộ tính khoản vay, Prisma, API client, bản dịch và thư viện giao diện.                                                           |
 
+**Triển khai:** Expo Web trên Vercel; repo có cấu hình tách NestJS sau Caddy trên EC2 và PostgreSQL trên Amazon RDS. Local dùng PostgreSQL 17 và Mailpit qua Compose. [Hướng dẫn triển khai](docs/architecture/DEPLOYMENT.md).
+
 Cấu hình mặc định `AI_PROVIDER=mock` chạy Fin cục bộ và không gọi nhà cung cấp AI. Nếu máy chủ cấu hình nhà cung cấp bên ngoài, Fin có thể gửi các trường tối thiểu cần thiết cho câu hỏi đủ điều kiện mà không mở hộp xác nhận riêng. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
@@ -135,14 +150,6 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 ## Khai báo bài dự thi MoMo
 
-### Thư viện và tài sản
-
-- **Thư viện chính:** Expo, Expo Router, React Native, React Native Web và TanStack Query ở giao diện; NestJS, Better Auth và Prisma ở máy chủ; Zod cho kiểm tra dữ liệu và Decimal.js cho phép tính. Danh sách đầy đủ và phiên bản nằm trong [lockfile](pnpm-lock.yaml). Mỗi thư viện giữ giấy phép riêng; FINORA chưa công bố giấy phép mã nguồn cấp repo.
-- **Tài sản của bên thứ ba:** xem thông báo giấy phép Geist, Instrument Serif, Source Serif 4 và nguồn tài sản Google Sign-In trong [bảng giấy phép](docs/maintainers/LICENSING.md). Mô-đun dock iOS có [thông báo giấy phép CYL](apps/app/modules/finora-cyl-dock/ios/CYL-LICENSE.txt).
-- **Tài sản có sẵn:** trước khi đóng gói bản nộp, đội cần chốt nguồn gốc và quyền sử dụng của bộ nhận diện, [ảnh thuyền giấy](apps/app/assets/images/paper-boat.jpg) và mọi tài sản hoặc mã đã dùng lại. Với mỗi mục, ghi nguồn, đường dẫn trong FINORA và phạm vi quyền sử dụng. Danh sách trên không xác nhận các mục chưa rõ quyền.
-
-### Dữ liệu và công cụ AI
-
-- **Dữ liệu khoản vay:** [danh mục nguồn](docs/architecture/LOAN_CATALOG.md) lưu thông tin bên cho vay công bố. Điều khoản áp dụng cho từng người đến từ thông tin họ nhập hoặc xác nhận. Dữ liệu tổng hợp chỉ phục vụ kiểm thử và minh họa; không đưa giấy tờ hay dữ liệu cá nhân thật vào ZIP hoặc video dự thi.
-- **Công cụ phát triển:** OpenAI Codex hỗ trợ phát triển; OpenAI ImageGen hỗ trợ tạo [ảnh minh họa màn hình](docs/product-design/FINORA-UI-COHESION.md). Đây không phải ảnh tư liệu. Đội cần bổ sung các công cụ khác thực sự đã dùng trước khi nộp.
-- **AI trong sản phẩm:** máy chủ chọn chế độ cục bộ hoặc [nhà cung cấp bên ngoài](docs/architecture/OPENAI_PROVIDER.md). Khi bật AI bên ngoài, Finora chỉ gửi chủ đề đã nhận diện và các trường tài chính cần để giải thích kết quả, ví dụ số tiền vay, lãi, kỳ trả và dòng tiền sau trả nợ. Không gửi nguyên câu chat, tên, CCCD, hồ sơ đầy đủ, lịch sử hay tài liệu gốc. Lịch trả nợ do bộ tính Finora tạo. Nhà cung cấp và mã mô hình của bản demo cần được xác nhận theo môi trường triển khai.
+- **Tài sản dùng lại:** bộ nhận diện FINORA, linh vật Fin, ảnh nền, font, branding Google Sign-In, dock CYL, nguồn công bố khoản vay và dữ liệu demo. Xem từng đường dẫn, nguồn và trạng thái quyền sử dụng trong [danh mục khai báo](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#tài-sản-có-sẵn-được-dùng-lại).
+- **Thư viện mã nguồn mở:** Expo, React Native, Expo Router, NativeWind, NestJS, Better Auth, Prisma, PostgreSQL, Zod, Decimal.js, Poppler, Tesseract, Playwright và [các thư viện/giấy phép đi kèm](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#thư-viện-và-công-cụ-mã-nguồn-mở). Repo FINORA chưa cấp giấy phép mã nguồn mở cho toàn bộ project.
+- **Công cụ AI đã dùng:** ChatGPT hỗ trợ lên luồng và yêu cầu; Codex hỗ trợ viết mã, sửa lỗi và kiểm thử; ImageGen tạo một số minh họa. Claude đã chạy thử với câu hỏi tổng hợp. Chạy cục bộ mặc định không cần LLM hoặc API key; cấu hình provider tùy môi trường. Xem [phần tách công cụ phát triển và AI trong app](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#ai-sử-dụng-ở-đâu). Lịch trả nợ là kết quả của bộ tính FINORA, không phải số do LLM tự điền.
