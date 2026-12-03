@@ -128,6 +128,8 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 
 **Triển khai:** Expo Web trên Vercel; repo có cấu hình tách NestJS sau Caddy trên EC2 và PostgreSQL trên Amazon RDS. Local dùng PostgreSQL 17 và Mailpit qua Compose. [Hướng dẫn triển khai](docs/architecture/DEPLOYMENT.md).
 
+[![Sơ đồ triển khai FINORA trên Vercel, EC2 và Amazon RDS](docs/architecture/finora-architecture.png)](docs/architecture/finora-architecture.png)
+
 Cấu hình mặc định `AI_PROVIDER=mock` chạy Fin cục bộ và không gọi nhà cung cấp AI. Nếu máy chủ cấu hình nhà cung cấp bên ngoài, Fin có thể gửi các trường tối thiểu cần thiết cho câu hỏi đủ điều kiện mà không mở hộp xác nhận riêng. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
