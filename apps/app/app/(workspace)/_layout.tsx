@@ -30,6 +30,7 @@ import CYLDock, { cylDockAvailable } from '../../src/components/CYLDock';
 import { date } from '@finora/i18n';
 import { useReducedMotion } from '@finora/ui';
 import { workspaceMotion } from '../../src/features/navigation/workspace-motion';
+import { hasWorkspaceDock } from '../../src/features/navigation/workspace-dock';
 import { workspaceAuthReturn } from '../../src/features/auth/return-path';
 
 import { workspaceTabs as links } from '../../src/components/workspace-tabs';
@@ -98,7 +99,13 @@ export default function Workspace() {
       path === '/intelligence' ||
       (path === '/assistant' && search.mode !== 'legacy'));
   const finRoot = path === '/intelligence' || (path === '/assistant' && search.mode !== 'legacy');
-  const showDock = !rail && !keyboardVisible && !inSearch && !finRoot;
+  const showDock = hasWorkspaceDock({
+    path,
+    platform: Platform.OS,
+    rail,
+    keyboardVisible,
+    finRoot,
+  });
   const activeIndex = Math.max(
     0,
     links.findIndex(
