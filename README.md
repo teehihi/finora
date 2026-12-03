@@ -155,7 +155,7 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 ### Ảnh đại diện
 
-[<img src="docs/product-design/media/profile-avatar-preview.jpg" width="225" alt="Xem trước ảnh đại diện trước khi bấm Lưu ảnh">](docs/product-design/media/profile-avatar-preview.jpg)
+[<img src="docs/product-design/media/profile-avatar-preview-ios.png" width="300" alt="Màn xem trước khi đổi ảnh đại diện trên iOS">](docs/product-design/media/profile-avatar-preview-ios.png)
 
 Ảnh do chính người dùng chọn và xác nhận, chỉ dùng để hiển thị trong hồ sơ của tài khoản đó. Demo dự thi nên dùng ảnh minh họa, không dùng ảnh cá nhân thật. Avatar đồng bộ theo tài khoản; local lưu ở API, môi trường triển khai có thể dùng bucket AWS S3 hoặc Cloudflare R2 riêng tư. [Màn hồ sơ và cấu hình lưu trữ](docs/product-design/FINORA-ACCOUNT-PROFILE.md#cấu-hình-lưu-trữ).
 
