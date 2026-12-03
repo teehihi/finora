@@ -13,6 +13,15 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-235A97?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/Expo-58-111827?style=for-the-badge&amp;logo=expo&amp;logoColor=white" alt="Expo SDK 58">
+  <img src="https://img.shields.io/badge/NestJS-11-B5173A?style=for-the-badge&amp;logo=nestjs&amp;logoColor=white" alt="NestJS 11">
+  <img src="https://img.shields.io/badge/Prisma-6-2D3748?style=for-the-badge&amp;logo=prisma&amp;logoColor=white" alt="Prisma 6">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-315B7C?style=for-the-badge&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/Vercel-111827?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="Vercel">
+</p>
+
+<p align="center">
   <a href="https://finoramomo.vercel.app/showcase">Dùng thử</a> ·
   <a href="#giao-diện">Giao diện</a> ·
   <a href="#luồng-dùng-thử">Luồng dùng thử</a> ·
