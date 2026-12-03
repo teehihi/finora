@@ -13,6 +13,15 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-235A97?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/Expo-58-111827?style=for-the-badge&amp;logo=expo&amp;logoColor=white" alt="Expo SDK 58">
+  <img src="https://img.shields.io/badge/NestJS-11-B5173A?style=for-the-badge&amp;logo=nestjs&amp;logoColor=white" alt="NestJS 11">
+  <img src="https://img.shields.io/badge/Prisma-6-2D3748?style=for-the-badge&amp;logo=prisma&amp;logoColor=white" alt="Prisma 6">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-315B7C?style=for-the-badge&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/Vercel-111827?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="Vercel">
+</p>
+
+<p align="center">
   <a href="https://finoramomo.vercel.app/showcase">Dùng thử</a> ·
   <a href="#giao-diện">Giao diện</a> ·
   <a href="#luồng-dùng-thử">Luồng dùng thử</a> ·
@@ -35,9 +44,9 @@ Trên iPhone, mở [màn đăng nhập](https://finoramomo.vercel.app/auth) bằ
 
 |                                                                                          Tổng quan                                                                                          |                                                                                         Fin so sánh kỳ hạn                                                                                         |                                                                                         Sổ trả nợ                                                                                          |
 | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| [<img src="docs/product-design/media/momo/finora-tong-quan-web.jpg" width="225" alt="Tổng quan kỳ trả sắp đến và thao tác nhanh">](docs/product-design/media/momo/finora-tong-quan-web.jpg) | [<img src="docs/product-design/media/momo/finora-fin-tu-van-web.jpg" width="225" alt="Fin so sánh hai kỳ hạn vay bằng số liệu đã tính">](docs/product-design/media/momo/finora-fin-tu-van-web.jpg) | [<img src="docs/product-design/media/momo/finora-so-tra-no-web.jpg" width="225" alt="Sổ trả nợ hiển thị tiến độ và lịch các kỳ">](docs/product-design/media/momo/finora-so-tra-no-web.jpg) |
+| [<img src="docs/product-design/media/momo/finora-tong-quan-ios.png" width="225" alt="Tổng quan kỳ trả sắp đến và thao tác nhanh">](docs/product-design/media/momo/finora-tong-quan-ios.png) | [<img src="docs/product-design/media/momo/finora-fin-tu-van-web.jpg" width="225" alt="Fin so sánh hai kỳ hạn vay bằng số liệu đã tính">](docs/product-design/media/momo/finora-fin-tu-van-web.jpg) | [<img src="docs/product-design/media/momo/finora-so-tra-no-web.jpg" width="225" alt="Sổ trả nợ hiển thị tiến độ và lịch các kỳ">](docs/product-design/media/momo/finora-so-tra-no-web.jpg) |
 
-_Ảnh chụp từ bản Expo Web của FINORA trên Chromium ở chiều rộng 390 px, dùng API local và dữ liệu tổng hợp. Không phải ảnh từ app iOS native. Bấm từng ảnh để mở bản đầy đủ._
+_Giao diện trên Android và iOS._
 
 <details>
 <summary>Xem thêm Khoản vay và Bản đồ dòng tiền</summary>
@@ -128,6 +137,8 @@ CYL và `@callstack/liquid-glass` là native module nên dùng development build
 
 **Triển khai:** Expo Web trên Vercel; repo có cấu hình tách NestJS sau Caddy trên EC2 và PostgreSQL trên Amazon RDS. Local dùng PostgreSQL 17 và Mailpit qua Compose. [Hướng dẫn triển khai](docs/architecture/DEPLOYMENT.md).
 
+[![Sơ đồ triển khai FINORA trên Vercel, EC2 và Amazon RDS](docs/architecture/finora-architecture.png)](docs/architecture/finora-architecture.png)
+
 Cấu hình mặc định `AI_PROVIDER=mock` chạy Fin cục bộ và không gọi nhà cung cấp AI. Nếu máy chủ cấu hình nhà cung cấp bên ngoài, Fin có thể gửi các trường tối thiểu cần thiết cho câu hỏi đủ điều kiện mà không mở hộp xác nhận riêng. [Kiến trúc Fin và ranh giới dữ liệu](docs/architecture/INTELLIGENCE.md).
 
 Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** để so sánh dòng tiền, tiết kiệm và dư nợ trong các kịch bản giả định. Phí và điều khoản trả trước chưa biết luôn được đánh dấu. [Mô hình Digital Twin](docs/architecture/FINANCIAL_DIGITAL_TWIN.md) · [Báo cáo Phase 3](docs/PHASE3_FINANCIAL_DIGITAL_TWIN_REPORT.md).
@@ -144,7 +155,7 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 ### Ảnh đại diện
 
-[<img src="docs/product-design/media/profile-avatar-preview.jpg" width="225" alt="Xem trước ảnh đại diện trước khi bấm Lưu ảnh">](docs/product-design/media/profile-avatar-preview.jpg)
+[<img src="docs/product-design/media/profile-avatar-preview-ios.png" width="300" alt="Màn xem trước khi đổi ảnh đại diện trên iOS">](docs/product-design/media/profile-avatar-preview-ios.png)
 
 Ảnh do chính người dùng chọn và xác nhận, chỉ dùng để hiển thị trong hồ sơ của tài khoản đó. Demo dự thi nên dùng ảnh minh họa, không dùng ảnh cá nhân thật. Avatar đồng bộ theo tài khoản; local lưu ở API, môi trường triển khai có thể dùng bucket AWS S3 hoặc Cloudflare R2 riêng tư. [Màn hồ sơ và cấu hình lưu trữ](docs/product-design/FINORA-ACCOUNT-PROFILE.md#cấu-hình-lưu-trữ).
 
