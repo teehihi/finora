@@ -150,6 +150,7 @@ Từ một phương án vay đã lưu, chọn **Xem dòng tiền tương lai** �
 
 ## Khai báo bài dự thi MoMo
 
-- **Tài sản dùng lại:** bộ nhận diện FINORA, linh vật Fin, ảnh nền, font, branding Google Sign-In, dock CYL, nguồn công bố khoản vay và dữ liệu demo. Xem từng đường dẫn, nguồn và trạng thái quyền sử dụng trong [danh mục khai báo](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#tài-sản-có-sẵn-được-dùng-lại).
+- **Bộ nhận diện FINORA:** logo, lockup sáng/tối, biểu tượng ứng dụng và favicon được thiết kế mới riêng cho dự án. Các biến thể hiển thị trong app và trên web được triển khai từ bộ thiết kế gốc của FINORA. Xem [hướng dẫn nhận diện](docs/design-system/BRAND_GUIDELINES.md).
+- **Tài sản có sẵn được dùng lại:** linh vật Fin, ảnh nền, font, branding Google Sign-In, dock CYL, nguồn công bố khoản vay và dữ liệu demo. Xem từng đường dẫn, nguồn và trạng thái quyền sử dụng trong [danh mục khai báo](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#tài-sản-có-sẵn-được-dùng-lại).
 - **Thư viện mã nguồn mở:** Expo, React Native, Expo Router, NativeWind, NestJS, Better Auth, Prisma, PostgreSQL, Zod, Decimal.js, Poppler, Tesseract, Playwright và [các thư viện/giấy phép đi kèm](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#thư-viện-và-công-cụ-mã-nguồn-mở). Repo FINORA chưa cấp giấy phép mã nguồn mở cho toàn bộ project.
 - **Công cụ AI đã dùng:** ChatGPT hỗ trợ lên luồng và yêu cầu; Codex hỗ trợ viết mã, sửa lỗi và kiểm thử; ImageGen tạo một số minh họa. Claude đã chạy thử với câu hỏi tổng hợp. Chạy cục bộ mặc định không cần LLM hoặc API key; cấu hình provider tùy môi trường. Xem [phần tách công cụ phát triển và AI trong app](docs/maintainers/MOMO_SUBMISSION_INVENTORY.md#ai-sử-dụng-ở-đâu). Lịch trả nợ là kết quả của bộ tính FINORA, không phải số do LLM tự điền.
