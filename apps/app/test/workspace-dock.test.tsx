@@ -1,28 +1,42 @@
 import { describe, expect, it } from '@jest/globals';
-import { hasWorkspaceDock } from '../src/features/navigation/workspace-dock';
+import { nativeDockDestination } from '../src/features/navigation/workspace-dock';
 
-const phone = { platform: 'ios', rail: false, finRoot: false, keyboardVisible: false };
+const tabs = [
+  ['home', '/home'],
+  ['explore', '/explore'],
+  ['ai', '/assistant'],
+  ['loans', '/loans'],
+  ['profile', '/profile'],
+] as const;
 
-describe('workspace dock around the simulator', () => {
+describe('iOS native dock navigation', () => {
   it.each(['/simulate/custom', '/simulate/personal-flex'])(
-    'does not remount the iOS dock on %s when Calculate dismisses the keyboard',
+    'does not replace %s when the recreated dock reports the already-selected Explore tab',
     (path) => {
-      expect(hasWorkspaceDock({ ...phone, path, keyboardVisible: true })).toBe(false);
-      expect(hasWorkspaceDock({ ...phone, path, keyboardVisible: false })).toBe(false);
+      expect(nativeDockDestination(tabs, path, 1, 'explore')).toBeUndefined();
     },
   );
 
-  it('restores the dock when Back returns to Explore, except while the keyboard is open', () => {
-    expect(hasWorkspaceDock({ ...phone, path: '/explore' })).toBe(true);
-    expect(hasWorkspaceDock({ ...phone, path: '/explore', keyboardVisible: true })).toBe(false);
+  it.each([
+    [0, 'home', '/home'],
+    [2, 'ai', '/assistant'],
+    [3, 'loans', '/loans'],
+    [4, 'profile', '/profile'],
+  ] as const)(
+    'still navigates away from the calculator when a different tab is selected',
+    (index, id, href) => {
+      expect(nativeDockDestination(tabs, '/simulate/custom', index, id)).toBe(href);
+    },
+  );
+
+  it('preserves Explore access and parent re-selection outside the calculator', () => {
+    expect(nativeDockDestination(tabs, '/home', 1, 'explore')).toBe('/explore');
+    expect(nativeDockDestination(tabs, '/saved/123', 3, 'loans')).toBe('/loans');
   });
 
-  it('preserves sibling routes, layouts and platform behavior', () => {
-    expect(hasWorkspaceDock({ ...phone, path: '/saved/123' })).toBe(true);
-    expect(hasWorkspaceDock({ ...phone, path: '/search' })).toBe(false);
-    expect(hasWorkspaceDock({ ...phone, path: '/assistant', finRoot: true })).toBe(false);
-    expect(hasWorkspaceDock({ ...phone, path: '/explore', rail: true })).toBe(false);
-    for (const platform of ['web', 'android'])
-      expect(hasWorkspaceDock({ ...phone, platform, path: '/simulate/custom' })).toBe(true);
+  it('ignores exact-route echoes and invalid native bridge payloads', () => {
+    expect(nativeDockDestination(tabs, '/explore', 1, 'explore')).toBeUndefined();
+    expect(nativeDockDestination(tabs, '/simulate/custom', 1, 'home')).toBeUndefined();
+    expect(nativeDockDestination(tabs, '/simulate/custom', 99, 'explore')).toBeUndefined();
   });
 });

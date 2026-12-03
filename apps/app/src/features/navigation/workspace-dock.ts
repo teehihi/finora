@@ -1,25 +1,15 @@
-// The iOS calculator is a pushed detail with its own Back button. Keep the dock
-// out of this route, including while the decimal keyboard closes and the result
-// scrolls into view. Otherwise the native dock remounts over the form and can
-// send a tab selection to Expo Router while a calculation is being revealed.
-export function hasWorkspaceDock({
-  path,
-  platform,
-  rail,
-  keyboardVisible,
-  finRoot,
-}: {
-  path: string;
-  platform: string;
-  rail: boolean;
-  keyboardVisible: boolean;
-  finRoot: boolean;
-}) {
-  return (
-    !rail &&
-    !keyboardVisible &&
-    !finRoot &&
-    path !== '/search' &&
-    !(platform === 'ios' && path.startsWith('/simulate/'))
-  );
+export function nativeDockDestination<Href extends string>(
+  tabs: readonly (readonly [identifier: string, href: Href, ...rest: unknown[]])[],
+  path: string,
+  index: number,
+  identifier: string,
+): Href | undefined {
+  const entry = tabs[index];
+  if (!entry || entry[0] !== identifier || entry[1] === path) return undefined;
+  // The iOS CYL bridge reports programmatic selection and taps identically.
+  // After the keyboard closes, the dock is recreated with Explore already
+  // selected for the pushed calculator. Do not let that re-selection replace
+  // the result screen. The screen's Back button still returns to Explore.
+  if (entry[1] === '/explore' && path.startsWith('/simulate/')) return undefined;
+  return entry[1];
 }
