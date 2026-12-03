@@ -30,6 +30,7 @@ import CYLDock, { cylDockAvailable } from '../../src/components/CYLDock';
 import { date } from '@finora/i18n';
 import { useReducedMotion } from '@finora/ui';
 import { workspaceMotion } from '../../src/features/navigation/workspace-motion';
+import { nativeDockDestination } from '../../src/features/navigation/workspace-dock';
 import { workspaceAuthReturn } from '../../src/features/auth/return-path';
 
 import { workspaceTabs as links } from '../../src/components/workspace-tabs';
@@ -536,8 +537,8 @@ export default function Workspace() {
               titles={links.map(([key]) => t(key))}
               onHeight={setCylHeight}
               onSelect={(index, identifier) => {
-                const entry = links[index];
-                if (entry && entry[0] === identifier && path !== entry[1]) router.replace(entry[1]);
+                const destination = nativeDockDestination(links, path, index, identifier);
+                if (destination) router.replace(destination);
               }}
             />
           ) : showDock ? (

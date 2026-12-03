@@ -151,3 +151,35 @@ test('sample comparison updates only for a shared amount and term with no total-
   await expect(page.getByLabel('Kỳ hạn', { exact: true })).toHaveValue('24');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test.describe('personal simulator on a touch viewport', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('calculates a 10 billion VND flat-rate loan and stays on the result until Back', async ({
+    page,
+    context,
+  }) => {
+    expect((await createLegacyAccount(context.request, owner())).ok()).toBeTruthy();
+    await page.goto('/explore');
+    await page.getByRole('button', { name: 'Nhập điều khoản của tôi', exact: true }).tap();
+    await expect(page).toHaveURL(/\/simulate\/custom$/);
+    const principal = page.getByLabel('Số tiền vay', { exact: true });
+    const rate = page.getByLabel('Lãi suất năm', { exact: true });
+    await principal.fill('10.000.000.000');
+    await page.getByRole('radio', { name: '60 tháng', exact: true }).tap();
+    await page.getByRole('radio', { name: 'Lãi trên dư nợ ban đầu', exact: true }).tap();
+    await rate.fill('6,7');
+    await expect(rate).toBeFocused();
+    await page.getByRole('button', { name: 'Tính lịch trả nợ' }).tap();
+    await expect(page).toHaveURL(/\/simulate\/custom$/);
+    await expect(page.getByRole('heading', { name: 'Chi tiết trả nợ' })).toBeVisible();
+    await expect(page.getByText(/222\.500\.000/).first()).toBeVisible();
+    await expect(page.getByText(/3\.350\.000\.000/).first()).toBeVisible();
+    await expect(page.getByText(/13\.350\.000\.000/).first()).toBeVisible();
+    await expect(page.getByText('Phí chưa xác định.', { exact: false })).toBeVisible();
+    await expect(principal).toHaveValue('10.000.000.000');
+    await expect(rate).toHaveValue('6,7');
+    await page.getByRole('button', { name: 'Quay lại', exact: true }).tap();
+    await expect(page).toHaveURL(/\/explore$/);
+  });
+});
